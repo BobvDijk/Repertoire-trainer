@@ -34,15 +34,26 @@ firestore.rules       security rules: each user can only read/write their own da
 vendor/chess.mjs      chess.js 0.10.3 (BSD-2) with an ES-module export appended
 sw.js, manifest.webmanifest, icons/   offline / install support
 test/                 node:test unit tests
+e2e/                  Playwright browser tests
 ```
 
 No build step and no dependencies: ES modules are loaded directly by the browser.
 
 ## Develop
 ```bash
-npm test          # node --test (Node 20+)
+npm test          # unit tests: node --test (Node 20+), no install needed
 npm run serve     # http://localhost:8000 (modules and the service worker need http, not file://)
 ```
+
+Browser tests (Playwright, Chromium) live in `e2e/`: phone layout, dragging and tapping moves,
+⚓ explore, PGN quirks, removing moves and repertoires, PGN export, Lichess review and quiz (with a
+fake Lichess API), offline mode, and sync between two devices against the Firebase emulators.
+```bash
+npm ci && npx playwright install chromium   # once
+npm run test:e2e                            # everything except sync (those skip themselves)
+npm run test:sync                           # starts the Firebase emulators (needs Java 21), runs the sync tests
+```
+CI runs all of them on every push and pull request; the site is only deployed when they pass.
 
 When you add or rename a file the app loads, add it to `SHELL` in `sw.js` and bump `VERSION`.
 

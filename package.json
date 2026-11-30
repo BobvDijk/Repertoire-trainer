@@ -5,6 +5,11 @@
   "description": "Chess opening repertoire player and trainer (static site, no build step).",
   "scripts": {
     "test": "node --test",
+    "test:e2e": "playwright test",
+    "test:sync": "npx --yes firebase-tools@15.36.0 emulators:exec --only auth,firestore --project demo-repertoire \"playwright test e2e/sync.spec.js\"",
     "serve": "python3 -m http.server 8000"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
   }
 }
