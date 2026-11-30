@@ -1,19 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeProgress, sameProgress, decide, createSync, SYNC_KEYS } from '../src/sync.js';
+import { mergeProgress, mergeEvals, sameProgress, decide, createSync, SYNC_KEYS } from '../src/sync.js';
 
 test('mergeProgress unions seen sets and keeps the latest review per move', () => {
   const a = { seen: ['l1', 'l2'], pos: ['p1'], edges: { e1: [2, 100], e2: [1, 50] }, resetAt: 0 };
   const b = { seen: ['l2', 'l3'], pos: ['p2'], edges: { e1: [1, 200], e3: [1, 10] }, resetAt: 0 };
-  assert.deepEqual(mergeProgress(a, b), { seen: ['l1', 'l2', 'l3'], pos: ['p1', 'p2'], edges: { e1: [1, 200], e2: [1, 50], e3: [1, 10] }, resetAt: 0 });
+  assert.deepEqual(mergeProgress(a, b), { seen: ['l1', 'l2', 'l3'], pos: ['p1', 'p2'], edges: { e1: [1, 200], e2: [1, 50], e3: [1, 10] }, resetAt: 0, evals: {} });
 });
 
 test('mergeProgress: a more recent reset wins outright', () => {
   const old = { seen: ['l1'], pos: ['p1'], edges: { e1: [3, 100] }, resetAt: 0 };
   const reset = { seen: ['l9'], pos: [], edges: {}, resetAt: 500 };
-  assert.deepEqual(mergeProgress(old, reset), { seen: ['l9'], pos: [], edges: {}, resetAt: 500 });
+  assert.deepEqual(mergeProgress(old, reset), { seen: ['l9'], pos: [], edges: {}, resetAt: 500, evals: {} });
   assert.deepEqual(mergeProgress(reset, old), mergeProgress(old, reset));
-  assert.deepEqual(mergeProgress(null, undefined), { seen: [], pos: [], edges: {}, resetAt: 0 });
+  assert.deepEqual(mergeProgress(null, undefined), { seen: [], pos: [], edges: {}, resetAt: 0, evals: {} });
 });
 
 test('sameProgress ignores order', () => {
@@ -128,3 +128,12 @@ test('documents larger than Firestore allows are not uploaded', async () => {
 });
 
 test('keys', () => assert.deepEqual(SYNC_KEYS, ['pgn-w', 'pgn-b', 'state', 'progress']));
+
+test('saved evaluations: the deeper one wins, and a progress reset keeps them', () => {
+  const e1 = { k: 'cp', v: 20, d: 14, pv: ['e2e4'] }, e2 = { k: 'cp', v: 35, d: 20, pv: ['d2d4'] };
+  assert.deepEqual(mergeEvals({ p: e1, q: e1 }, { p: e2 }), { p: e2, q: e1 });
+  assert.deepEqual(mergeEvals({ p: e2 }, { p: e1 }), { p: e2 });
+  const old = { seen: ['l1'], evals: { p: e1 }, resetAt: 0 }, reset = { seen: [], evals: { q: e2 }, resetAt: 9 };
+  assert.deepEqual(mergeProgress(old, reset).evals, { p: e1, q: e2 });
+  assert.ok(!sameProgress({ evals: { p: e1 } }, { evals: {} }), 'a new evaluation is a change worth syncing');
+});

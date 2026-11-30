@@ -37,3 +37,35 @@ test('Evaluate any position; checkmate needs no engine; nothing while practising
   await expect(page.locator('#prm')).toHaveText('Your move.');
   await expect(note(page)).toBeHidden();
 });
+
+test('an evaluation is saved: shown at once next time, also after a reload; Evaluate calculates again', async ({ page }) => {
+  test.setTimeout(60_000);
+  await loadPgn(page, MATE_IN_1);
+  await page.check('#eng');
+  await toEnd(page);
+  await expect(note(page)).toContainText(/Stockfish: #1 for you .*\(depth \d+\)$/, { timeout: 30_000 });
+  await expect(note(page)).not.toContainText('saved');
+  await page.click('#mv span[data-i="1"]');
+  await toEnd(page);
+  await expect(note(page)).toContainText(/Stockfish: #1 for you .*\(depth \d+, saved\)$/, { timeout: 1000 });
+  await page.reload();
+  await toEnd(page);
+  await expect(note(page)).toContainText('saved', { timeout: 1000 });
+  await page.click('#evgo');                                        // fresh look
+  await expect(note(page)).toContainText(/\(depth \d+\)$/, { timeout: 30_000 });
+});
+
+test('autoplay only waits for the engine when it has to calculate', async ({ page }) => {
+  test.setTimeout(60_000);
+  await loadPgn(page, MATE_IN_1);
+  await page.check('#eng');
+  await toEnd(page);
+  await expect(note(page)).toContainText(/\(depth \d+\)$/, { timeout: 30_000 });     // now saved
+  await page.evaluate(() => { for (const [id, v] of [['spd', 0.1], ['pau', 0]]) { const s = document.querySelector('#' + id); s.value = v; s.dispatchEvent(new Event('input')); } });
+  await page.click('#mv span[data-i="5"]');
+  const t0 = Date.now();
+  await page.click('#pp');
+  // last move after 0.1 s, then on to the next line (back to the start: no move highlighted)
+  await page.waitForFunction(() => !document.querySelector('#mv span.on'), null, { timeout: 10_000 });
+  expect(Date.now() - t0, 'no 2 s wait for a saved evaluation').toBeLessThan(1500);
+});

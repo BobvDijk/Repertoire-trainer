@@ -164,21 +164,33 @@ function loadLine(startAt) {
 /* ---------- engine evaluation (Stockfish) ---------- */
 const EVAL_MS = 2000; // thinking time per position; autoplay waits this long at the end of a line
 // Evaluate the position on the board and show it in the note under the controls, from your side.
-function evaluate() {
-  const L = cur, at = mi, fen = L.pos[at], here = () => cur === L && mi === at;
+// Saved evaluations per position (posKey -> {k: 'cp'|'mate', v, d: depth, pv: [uci]}, score from the
+// side to move). The repertoire rarely changes, so a position is only calculated once; they sync
+// with progress (the deeper evaluation wins).
+let EV = load('rp-evals', {});
+const saveEV = () => { store('rp-evals', EV); syncDirty('progress'); };
+const savedEval = (L, i) => EV[posKeys(L)[i]];
+// fresh: calculate again even if there is a saved evaluation (the ⚖ Evaluate button)
+function evaluate(fresh) {
+  const L = cur, at = mi, fen = L.pos[at], key = posKeys(L)[at], here = () => cur === L && mi === at;
   const over = gameOverText(fen);
   if (over) { note('<b>' + over + '</b>'); return; }
-  const put = (i, thinking) => {
+  const put = (i, how) => {
     if (!here() || !i) return;
     const s = forSide(i, fen, L.side);
-    note('Stockfish: <b>' + scoreText(s) + '</b> for you · ' + pvSan(fen, i.pv) + ' <span class="sub">(depth ' + i.depth + (thinking ? ', thinking…' : '') + ')</span>');
+    note('Stockfish: <b>' + scoreText(s) + '</b> for you · ' + pvSan(fen, i.pv) + ' <span class="sub">(depth ' + i.depth + (how ? ', ' + how : '') + ')</span>');
   };
+  const e = EV[key];
+  if (e && !fresh) { put({ kind: e.k, value: e.v, depth: e.d, pv: e.pv }, 'saved'); return; }
   note('Stockfish is thinking…');
-  analyse(fen, { ms: EVAL_MS, onInfo: i => put(i, true) })
-    .then(i => put(i, false))
+  analyse(fen, { ms: EVAL_MS, onInfo: i => put(i, 'thinking…') })
+    .then(i => {
+      if (i && (!EV[key] || i.depth >= EV[key].d)) { EV[key] = { k: i.kind, v: i.value, d: i.depth, pv: i.pv.slice(0, 8) }; saveEV(); }
+      put(i, '');
+    })
     .catch(e => { if (here()) note('Stockfish could not run: ' + e.message + '.'); });
 }
-$('#evgo').onclick = () => { if (cur && !practicing()) evaluate(); };
+$('#evgo').onclick = () => { if (cur && !practicing()) evaluate(true); };
 
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
 function mkOrder() {
@@ -209,7 +221,7 @@ function tick() {
     if (end) { if (!nextLine(true)) { setPlay(false); return; } } else { mi++; show(true); }
     tick();
     // the last move stays up as long as any other move; the pause between lines comes on top
-  }, end ? (S.spd + S.pau) * 1000 + (S.eng ? EVAL_MS : 0) : (mi === 0 ? 900 : S.spd * 1000));
+  }, end ? (S.spd + S.pau) * 1000 + (S.eng && !savedEval(cur, mi) ? EVAL_MS : 0) : (mi === 0 ? 900 : S.spd * 1000));
 }
 async function setPlay(v) {
   playing = v; if (v) unlockAudio(); $('#pp').innerHTML = v ? PAUSE : PLAY;
@@ -941,7 +953,7 @@ function syncRead(k) {
   if (k === 'pgn-w' || k === 'pgn-b') return TX[k[4]] || '';
   if (k === 'state') return { set: { ...S }, opt: { w: OPT.w, b: OPT.b }, rm: { w: RM.w, b: RM.b }, add: { w: ADD.w, b: ADD.b },
     lichess: { accs: RV.accs.map(x => x.u), view: RV.view, af: RV.af, reviewed: capReviewed([...REV]), fed: capReviewed([...FED]) } };
-  if (k === 'progress') return { seen: [...seen], pos: [...seenPos], edges, resetAt };
+  if (k === 'progress') return { seen: [...seen], pos: [...seenPos], edges, resetAt, evals: EV };
 }
 let rebuildDue = false;
 function syncWrite(k, v) {
@@ -969,6 +981,7 @@ function syncWrite(k, v) {
     seenPos.clear(); (v.pos || []).forEach(x => seenPos.add(x)); store('rp-pos', [...seenPos]);
     edges = v.edges || {}; store('rp-edges', edges);
     resetAt = v.resetAt || 0; store('rp-reset-at', resetAt);
+    EV = v.evals || EV; store('rp-evals', EV);
     PE = null; if (cur) updProg();
   }
   clearTimeout(syncWrite.t); syncWrite.t = setTimeout(applyRebuild, 0);
