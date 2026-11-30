@@ -9,7 +9,7 @@ test('tap a piece, then a square, to follow the repertoire', async ({ page }) =>
   await tapMove(page, 'e2', 'e4');
   await expect(at(page)).toHaveText('e4');
   await tapMove(page, 'b8', 'a6');
-  await expect(page.locator('#expath')).toContainText('isn’t in your repertoire');
+  await expect(page.locator('#note')).toContainText('isn’t in your repertoire');
   // tapping the selected piece again deselects it
   await page.click('#board [data-s="f1"]'); await page.click('#board [data-s="f1"]');
   await expect(page.locator('#board .sq.sel')).toHaveCount(0);

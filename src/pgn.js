@@ -213,3 +213,46 @@ export function writePgn(lines, chapters, side) {
   });
   return games.join('\n\n') + '\n';
 }
+
+/** Name of the chapter for moves added in the app to a chapter that is no longer in the PGN. */
+export const ADDED_CHAPTER = 'Added in the app';
+
+/**
+ * Merge moves added in the app into one side's lines (before removals and transpositions).
+ * adds: [{cn: chapter name without the ♔/♚ prefix, sans: moves from the chapter's start}].
+ * Each addition becomes a line in its chapter, right after the line it branches from (comments and
+ * arrows of the shared moves come along). A line it extends is replaced; an addition that is
+ * already part of a line changes nothing. Ids follow buildLines, so an export + re-import keeps
+ * progress. Mutates and returns {lines, chapters} (chapter indexes start at chapterOffset).
+ */
+export function addLines(r, adds, side, chapterOffset = 0) {
+  const pre = side === 'b' ? '♚ ' : '♔ ';
+  const same = (a, b, n) => { for (let i = 0; i < n; i++) if (a[i] !== b[i]) return false; return true; };
+  for (const a of adds || []) {
+    if (!a || !a.sans || !a.sans.length) continue;
+    let ch = r.lines.filter(l => l.cn === a.cn);
+    if (!ch.length) { // chapter gone: keep the moves in a chapter of their own
+      let gi = r.chapters.findIndex(c => c.h && c.h.Event === ADDED_CHAPTER);
+      if (gi < 0) { gi = r.chapters.length; r.chapters.push({ name: pre + ADDED_CHAPTER, count: 0, h: { Event: ADDED_CHAPTER }, side }); }
+      ch = [{ g: chapterOffset + gi, cn: ADDED_CHAPTER, name: pre + ADDED_CHAPTER, side, sans: [], cm: [''], ar: [''], or: side === 'b' ? 'black' : 'white' }];
+      if (a.cn !== ADDED_CHAPTER) a.cn = ADDED_CHAPTER;
+    }
+    if (ch.some(l => l.sans.length >= a.sans.length && same(l.sans, a.sans, a.sans.length))) continue; // already there
+    // the line it branches from: longest shared start
+    let best = ch[0], bp = -1;
+    for (const l of ch) { let p = 0; while (p < l.sans.length && p < a.sans.length && l.sans[p] === a.sans[p]) p++; if (p > bp) { bp = p; best = l; } }
+    const line = {
+      id: hid(side + a.cn + '|' + a.sans.join(' ')), g: best.g, k: 0, of: 0, name: best.name, cn: a.cn, side,
+      sans: a.sans.slice(),
+      cm: [...best.cm.slice(0, bp + 1), ...a.sans.slice(bp).map(() => '')],
+      ar: [...best.ar.slice(0, bp + 1), ...a.sans.slice(bp).map(() => '')],
+      fen: best.fen, or: best.or, added: true,
+    };
+    // lines that are just the start of the new one are replaced by it
+    const at = r.lines.indexOf(best); // -1 for a chapter of its own: goes at the end
+    r.lines = r.lines.filter(l => !(l.cn === a.cn && l.sans.length <= a.sans.length && same(l.sans, a.sans, l.sans.length)));
+    const pos = r.lines.indexOf(best);
+    r.lines.splice(pos >= 0 ? pos + 1 : at >= 0 ? at : r.lines.length, 0, line);
+  }
+  return r;
+}

@@ -57,13 +57,22 @@ test('two devices stay in step', async ({ browser }) => {
   await B.page.selectOption('#side', 'b'); await B.page.click('#repdel'); await B.page.click('#repdel');
   await expect(A.page.locator('#impst')).toContainText('Black: not loaded', { timeout: 15_000 });
 
+  // a move added on A reaches B
+  await A.page.click('#back'); await A.page.click('#exroot');
+  for (const [f, t] of [['e2', 'e4'], ['e7', 'e5'], ['g1', 'f3'], ['d7', 'd6']]) { await A.page.click(`#board [data-s="${f}"]`); await A.page.click(`#board [data-s="${t}"]`); }
+  await A.page.click('#addmv');
+  await expect(A.page.locator('#chap option').first()).toHaveText('All chapters (2 lines)');
+  await B.page.click('#back');
+  await expect(B.page.locator('#chap option').first()).toHaveText('All chapters (2 lines)', { timeout: 15_000 });
+
   // still signed in after a reload (no sign-in form flash); signing out keeps the data
   await A.page.reload();
   await expect(A.page.locator('#sywho')).toHaveText(email);
   await expect(A.page.locator('#syform')).toBeHidden();
+  await B.page.click('#load2');
   await B.page.click('#syoff');
   await expect(status(B.page)).toHaveText('Signed out. This device keeps its data.');
-  await expect(B.page.locator('#impst')).toContainText('White: 1 line');
+  await expect(B.page.locator('#impst')).toContainText('White: 2 lines');
 
   expect(A.errors).toEqual([]); expect(B.errors).toEqual([]);
   await A.context.close(); await B.context.close();

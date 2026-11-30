@@ -1,6 +1,6 @@
 // UI: wires the pure modules to the page. Ported from the original single-file version.
 import { Chess } from '../vendor/chess.mjs';
-import { buildLines, renumber, writePgn } from './pgn.js';
+import { buildLines, renumber, writePgn, addLines } from './pgn.js';
 import { posKey, prepare, posKeys, edgeKeys, pathText, isWhitePly, plyNumber,
   buildRepIndex, lineThrough, buildGraph, spanTree, removeMoves, moveLabel, followTranspositions } from './position.js';
 import { linePriority, smartStartIndex, recordReview, recordMistake, recordGameMistake, smartOrder, poolEdgeKeys, dueSummary } from './smart.js';
@@ -73,7 +73,7 @@ function renderEx() {
   exKids = Object.values(g).sort((a, b) => b.n - a.n);
   $('#expath').textContent = (on ? 'Only lines from ' + pathText(anchor.L, anchor.j) + ' (' + pool.length + ') · ' : '')
     + n + (n === 1 ? ' line goes' : ' lines go') + ' through this position' + (ends ? ', ' + ends + ' end here' : '')
-    + (on ? '' : '. Drag a piece or tap a move below to follow your repertoire; ⚓ keeps to the lines from here.');
+    + (on ? '' : '. Drag a piece or tap a move below to follow your repertoire, or play a new move to add it; ⚓ keeps to the lines from here.');
   $('#exmv').innerHTML = exKids.map((c, x) => '<button data-k="' + x + '" style="padding:4px 10px">' + c.s + ' <span class="sub">×' + c.n + '</span></button>').join('') || '<span class="sub">No further moves from here.</span>';
 }
 function updProg() {
@@ -134,6 +134,7 @@ function drawMoves(upTo = cur.n) {
 }
 let et = null;
 function show(a) {
+  hideNote();
   const pr = practicing();
   if (pr) drawMoves(mi); // only the moves played so far
   // in practice the PGN's arrows could give the next move away; practice records reviews itself
@@ -216,6 +217,10 @@ const SKIP = { w: 0, b: 0 };
 // not changed; removals are applied on every load, so they can be undone.
 const RM = { w: [], b: [], ...load('rp-removed', {}) };
 const saveRM = () => { store('rp-removed', RM); syncDirty('state'); };
+// Moves added in the app, per side: [{cn: chapter name, sans: moves from the chapter's start}].
+// Like removals they are kept next to the PGN and applied on load; the export includes them.
+const ADD = { w: [], b: [], ...load('rp-added', {}) };
+const saveADD = () => { store('rp-added', ADD); syncDirty('state'); };
 let delArm = null; // side whose "Remove repertoire" button waits for the confirming tap
 function buildAll() {
   lines = []; chapters = []; REPC = {}; TSIG = '';
@@ -224,6 +229,7 @@ function buildAll() {
     SKIP[sd] = 0;
     if (!TX[sd]) return;
     const r = buildLines(TX[sd], sd, chapters.length, OPT[sd]);
+    if (ADD[sd].length) addLines(r, ADD[sd], sd, chapters.length);
     if (RM[sd].length) r.lines = removeMoves(r.lines, new Set(RM[sd].map(x => x.k))).lines;
     followTranspositions(r.lines); // lines that stop where another move order goes on, go on too
     chapters.push(...r.chapters); lines.push(...r.lines); counts[x] = r.lines.length; SKIP[sd] = r.skipped;
@@ -239,11 +245,12 @@ function impStatus() {
     ? '. ' + bad.length + (bad.length > 1 ? ' lines stop' : ' line stops') + ' early at a move that isn\u2019t legal there, e.g. ' + moveLabel(bad[0], bad[0].badAt.ply, bad[0].badAt.san) + ' in \u201c' + bad[0].name.replace(/^. /, '') + '\u201d.'
     : '');
   const n = RM[$('#side').value].length;
+  const na = ADD[$('#side').value].length;
   $('#rmrestore').classList.toggle('hide', !n); $('#rmrestore').textContent = 'Restore ' + n + ' removed move' + (n > 1 ? 's' : '');
   const sd = $('#side').value, ls = lines.filter(l => l.side === sd);
   $('#pgnrow').classList.toggle('hide', !ls.length);
   if (delArm !== sd) { delArm = null; $('#repdel').textContent = '\ud83d\uddd1 Remove repertoire'; }
-  $('#pgnst').textContent = ls.length ? 'Your ' + (sd === 'b' ? 'Black' : 'White') + ' repertoire as it is now (' + ls.length + (ls.length === 1 ? ' line' : ' lines') + (n || SKIP[sd] ? ', without removed or skipped moves' : '') + ')' : '';
+  $('#pgnst').textContent = ls.length ? 'Your ' + (sd === 'b' ? 'Black' : 'White') + ' repertoire as it is now (' + ls.length + (ls.length === 1 ? ' line' : ' lines') + (na ? ', with ' + na + (na === 1 ? ' addition' : ' additions') + ' made in the app' : '') + (n || SKIP[sd] ? ', without removed or skipped moves' : '') + ')' : '';
 }
 /* ---------- export the live repertoire as PGN ---------- */
 const exportName = sd => 'repertoire-' + (sd === 'b' ? 'black' : 'white') + '-' + new Date().toISOString().slice(0, 10) + '.pgn';
@@ -298,6 +305,40 @@ $('#rmmv').onclick = () => {
   RM[sd].push({ k, label }); saveRM();
   rebuildAt(posKeys(cur)[mi - 1], 'Removed ' + label + ' from your ' + (sd === 'b' ? 'Black' : 'White') + ' repertoire. <button id="rmundo" style="padding:3px 12px;min-height:0;font-size:13px">Undo</button>');
 };
+// A short note under the board controls (until the position changes).
+function note(html) {
+  $('#note').innerHTML = html; $('#note').classList.remove('hide');
+  $('#note').style.setProperty('--ctlh', $('.ctl').offsetHeight + 'px'); // pinned just below the controls on phones
+}
+const hideNote = () => $('#note').classList.add('hide');
+// Add the move just played on the board (PEND) to the line on the board, in its chapter.
+let PEND = null, LASTADD = null;
+function addMove() {
+  if (!PEND || PEND.L !== cur || PEND.mi !== mi) return;
+  const L = cur, m = PEND.m, sd = L.side, path = [...L.sans.slice(0, mi), m.san];
+  LASTADD = { sd, add: ADD[sd].slice(), rm: RM[sd].slice(), key: posKeys(L)[mi] };
+  const k = posKeys(L)[mi] + m.san;
+  if (RM[sd].some(x => x.k === k)) { RM[sd] = RM[sd].filter(x => x.k !== k); saveRM(); } // removed before: not any more
+  // an addition this one extends isn't needed any more
+  ADD[sd] = ADD[sd].filter(a => !(a.cn === L.cn && a.sans.length < path.length && a.sans.every((x, i) => x === path[i])));
+  ADD[sd].push({ cn: L.cn, sans: path }); saveADD();
+  const c2 = new Chess(L.pos[mi]); c2.move(m);
+  const label = moveLabel(L, mi + 1, m.san);
+  PEND = null;
+  rebuildAt(posKey(c2.fen()));
+  note('Added ' + label + ' to your ' + (sd === 'b' ? 'Black' : 'White') + ' repertoire. <button id="addundo" style="padding:3px 12px;min-height:0;font-size:13px">Undo</button>');
+}
+$('#note').onclick = e => {
+  if (e.target.closest('#addmv')) addMove();
+  else if (e.target.closest('#addundo')) undoAdd();
+};
+function undoAdd() {
+  if (!LASTADD) return;
+  const { sd, add, rm, key } = LASTADD; LASTADD = null;
+  ADD[sd] = add; RM[sd] = rm; saveADD(); saveRM();
+  rebuildAt(key);
+  note('The added move is gone again.');
+}
 $('#expath').onclick = e => {
   if (!e.target.closest('#rmundo')) return;
   const sd = cur ? cur.side : 'w', last = RM[sd].pop(); if (!last) return; saveRM();
@@ -393,7 +434,11 @@ function tryMove(from, to) {
     if (mi < cur.n && posKeys(cur)[mi + 1] === nk) { clearSel(); if (playing) setPlay(false); mi++; show(); return true; }
     for (const src of [pool, base()]) for (const l of src) { const K = posKeys(l); for (let i = 0; i < l.n; i++) if (K[i] === key && K[i + 1] === nk) { clearSel(); jumpTo(l, i + 1); return true; } }
   }
-  clearSel(); $('#expath').textContent = '“' + cands[0].san + '” isn’t in your repertoire from here.'; setTimeout(renderEx, 2200); return true;
+  clearSel();
+  const m = cands.find(c => c.promotion === 'q') || cands[0];
+  PEND = { L: cur, mi, m };
+  note('\u201c' + m.san + '\u201d isn\u2019t in your repertoire here. <button id="addmv" class="p" style="padding:3px 12px;min-height:0;font-size:13px">+ Add to repertoire</button>');
+  return true;
 }
 // Pointer events cover mouse, touch and pen. A press that moves more than a few pixels
 // becomes a drag; otherwise it behaves like a tap.
@@ -849,7 +894,7 @@ applyMode();
 // What each synced document holds on this device, and how to take one over from another device.
 function syncRead(k) {
   if (k === 'pgn-w' || k === 'pgn-b') return TX[k[4]] || '';
-  if (k === 'state') return { set: { ...S }, opt: { w: OPT.w, b: OPT.b }, rm: { w: RM.w, b: RM.b },
+  if (k === 'state') return { set: { ...S }, opt: { w: OPT.w, b: OPT.b }, rm: { w: RM.w, b: RM.b }, add: { w: ADD.w, b: ADD.b },
     lichess: { accs: RV.accs.map(x => x.u), view: RV.view, af: RV.af, reviewed: capReviewed([...REV]), fed: capReviewed([...FED]) } };
   if (k === 'progress') return { seen: [...seen], pos: [...seenPos], edges, resetAt };
 }
@@ -860,10 +905,11 @@ function syncWrite(k, v) {
     try { if (v) localStorage.setItem('rp-pgn-' + sd, v); else localStorage.removeItem('rp-pgn-' + sd); } catch (e) { /* full */ }
     rebuildDue = true;
   } else if (k === 'state') {
-    const before = JSON.stringify([OPT.w, OPT.b, RM.w, RM.b]);
+    const before = JSON.stringify([OPT.w, OPT.b, RM.w, RM.b, ADD.w, ADD.b]);
     Object.assign(S, v.set || {}); store('rp-set', S); uiSync.forEach(f => f());
     OPT.w = (v.opt || {}).w || { mainOnly: false }; OPT.b = (v.opt || {}).b || { mainOnly: false }; store('rp-pgnopt', OPT);
     RM.w = (v.rm || {}).w || []; RM.b = (v.rm || {}).b || []; store('rp-removed', RM);
+    if (v.add) { ADD.w = v.add.w || []; ADD.b = v.add.b || []; store('rp-added', ADD); }
     const L = v.lichess || {}, names = L.accs || [];
     const keep = names.map(u => RV.accs.find(x => x.u.toLowerCase() === u.toLowerCase()) || { u, last: 0 });
     const lc = new Set(names.map(u => u.toLowerCase()));
@@ -872,7 +918,7 @@ function syncWrite(k, v) {
     (L.reviewed || []).forEach(k => REV.add(k)); // reviewed on any device = reviewed everywhere
     (L.fed || []).forEach(k => FED.add(k));
     rvStore(); rvRender();
-    if (JSON.stringify([OPT.w, OPT.b, RM.w, RM.b]) !== before) rebuildDue = true;
+    if (JSON.stringify([OPT.w, OPT.b, RM.w, RM.b, ADD.w, ADD.b]) !== before) rebuildDue = true;
   } else if (k === 'progress') {
     seen.clear(); (v.seen || []).forEach(x => seen.add(x)); store('rp-seen', [...seen]);
     seenPos.clear(); (v.pos || []).forEach(x => seenPos.add(x)); store('rp-pos', [...seenPos]);
