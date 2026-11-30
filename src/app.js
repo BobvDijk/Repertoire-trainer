@@ -11,6 +11,7 @@ import * as Q from './quiz.js';
 import { unlockAudio, thump, speak } from './effects.js';
 import { createSync } from './sync.js';
 import { analyse, stopEngine, forSide, scoreText, pvSan, gameOverText } from './engine.js';
+import { buildCoverage, sanPath, THRESHOLDS } from './build.js';
 import { explorerUrl, parseExplorer, commonReplies, ratingFromUser, bucketFor, shortCount, RATING_BUCKETS, MIN_SHARE } from './book.js';
 import { firebaseConfig } from './firebase-config.js';
 
@@ -359,22 +360,30 @@ function addMove() {
 }
 // Add moves (SAN) played at ply `at` of line L, in L's chapter; go: then show the first one.
 function addToRepertoire(L, at, sans, go) {
+  addPaths(L, at, sans.map(san => [...L.sans.slice(0, at), san]));
+  let key = posKeys(L)[at];
+  if (go) { const c2 = new Chess(L.pos[at]); c2.move(sans[0]); key = posKey(c2.fen()); }
+  const what = sans.length === 1 ? moveLabel(L, at + 1, sans[0]) : sans.length + ' replies';
+  rebuildAt(key);
+  addedNote(L.side, what);
+}
+const addedNote = (sd, what) => note('Added ' + what + ' to your ' + (sd === 'b' ? 'Black' : 'White') + ' repertoire. <button id="addundo" style="padding:3px 12px;min-height:0;font-size:13px">Undo</button>');
+// Add whole move paths (SAN, from the start of L's chapter) to L's chapter, as one undoable step.
+function addPaths(L, at, paths) {
   const sd = L.side;
   LASTADD = { sd, add: ADD[sd].slice(), rm: RM[sd].slice(), key: posKeys(L)[at] };
-  for (const san of sans) {
-    const path = [...L.sans.slice(0, at), san], k = posKeys(L)[at] + san;
+  for (const path of paths) {
+    const c = new Chess(L.pos[0]);
+    path.slice(0, -1).forEach(s => c.move(s));
+    const k = posKey(c.fen()) + c.move(path[path.length - 1]).san;
     RM[sd] = RM[sd].filter(x => x.k !== k); // removed before: not any more
     // an addition this one extends isn't needed any more
     ADD[sd] = ADD[sd].filter(a => !(a.cn === L.cn && a.sans.length < path.length && a.sans.every((x, i) => x === path[i])));
     ADD[sd].push({ cn: L.cn, sans: path });
   }
   saveRM(); saveADD();
-  let key = posKeys(L)[at];
-  if (go) { const c2 = new Chess(L.pos[at]); c2.move(sans[0]); key = posKey(c2.fen()); }
-  const what = sans.length === 1 ? moveLabel(L, at + 1, sans[0]) : sans.length + ' replies';
-  rebuildAt(key);
-  note('Added ' + what + ' to your ' + (sd === 'b' ? 'Black' : 'White') + ' repertoire. <button id="addundo" style="padding:3px 12px;min-height:0;font-size:13px">Undo</button>');
 }
+
 $('#note').onclick = e => {
   if (e.target.closest('#appreload')) location.reload();
   else if (e.target.closest('#addmv')) addMove();
@@ -834,8 +843,8 @@ $('#tabm').onclick = () => setTab('moves'); $('#tabt').onclick = () => setTab('t
 /* ---------- opening book (Lichess opening explorer) ---------- */
 // src: 'lichess' (players rated `rating` and up, blitz/rapid/classical) or 'masters'.
 // token: a Lichess API token, only if the explorer asks for a login; kept on this device only.
-const BK = { src: 'lichess', rating: 1600, token: '', ...load('rp-book', {}) };
-const saveBK = () => store('rp-book', { src: BK.src, rating: BK.rating, token: BK.token });
+const BK = { src: 'lichess', rating: 1600, token: '', cover: 200, ...load('rp-book', {}) };
+const saveBK = () => store('rp-book', { src: BK.src, rating: BK.rating, token: BK.token, cover: BK.cover });
 const BOOKC = new Map(); // url -> explorer answer (for this session)
 let BOOK = null, bookT = null;
 const bookSoon = () => { clearTimeout(bookT); bookT = setTimeout(renderBook, 250); };
@@ -885,7 +894,65 @@ async function renderBook() {
           + '<span class="bkn">' + pctTxt(m.share) + ' · ' + shortCount(m.n) + '</span>'
           + '<span class="bkbar" title="win ' + pctTxt(m.w) + ' / draw ' + pctTxt(m.d) + ' / loss ' + pctTxt(m.l) + ' for you"><i class="bw" style="width:' + pctTxt(m.w) + '"></i><i class="bd" style="width:' + pctTxt(m.d) + '"></i><i class="bl" style="width:' + pctTxt(m.l) + '"></i></span>'
           + '<span class="bkp">' + pctTxt(m.score) + '</span></div>').join('')
-        + '<div class="sub" style="margin-top:4px">Bar and % are results for you (green win, grey draw, red loss). ✓ = in your repertoire.</div>');
+        + '<div class="sub" style="margin-top:4px">Bar and % are results for you (green win, grey draw, red loss). \u2713 = in your repertoire.</div>')
+    + '<div id="bkbuild"></div>';
+  renderBuild();
+}
+
+/* ---------- build from here: cover what you'll meet, by how often it comes up ---------- */
+let BUILD = null; // {running, stop, msg, todo: [{path, fen, p}], num, black}
+async function bookExplorer(fen) { // Lichess players at your level and above, cached; a short pause between requests
+  const url = explorerUrl('lichess', fen, { rating: BK.rating });
+  let d = BOOKC.get(url);
+  if (!d) { d = await fetchBook(url); BOOKC.set(url, d); await new Promise(r => setTimeout(r, 150)); }
+  return d;
+}
+const oneIn = p => '1 in ' + Math.max(1, Math.round(1 / p)).toLocaleString() + ' games';
+function renderBuild() {
+  const el = $('#bkbuild'); if (!el) return;
+  const small = 'style="padding:3px 10px;min-height:0;font-size:13px"';
+  const b = BUILD || {};
+  // to-dos whose position has a move of yours by now are done
+  const todo = (b.todo || []).filter(t => !lines.some(l => l.side === cur.side && (j => j >= 0 && j < l.n)(posKeys(l).indexOf(posKey(t.fen)))));
+  el.innerHTML = '<h4>Build from here</h4><div class="sub">Covers the opponent\u2019s replies that come up in at least <select id="bkcover" ' + small + '>'
+    + THRESHOLDS.map(n => '<option value="' + n + '"' + (n === BK.cover ? ' selected' : '') + '>1 in ' + n + '</option>').join('')
+    + '</select> games at your level (Lichess players, rated ' + bucketFor(BK.rating) + '+), and lists where your move is needed.</div>'
+    + '<div class="row" style="margin:6px 0">' + (b.running ? '<span class="sub">' + esc(b.msg || '') + '</span><button id="bkstop" ' + small + '>Stop</button>' : '<button id="bkrun" class="p" ' + small + '>Build</button>' + (b.msg ? '<span class="sub">' + b.msg + '</span>' : '')) + '</div>'
+    + (todo.length ? '<div class="sub">Your move is needed here (most likely first):</div>' + todo.map((t, x) => '<div class="bkt"><span>' + esc(sanPath(t.path, b.num, b.black)) + '</span><span class="sub">' + oneIn(t.p) + '</span><button data-go="' + x + '" ' + small + '>Go</button></div>').join('') : '');
+  b.shown = todo;
+}
+async function runBuild() {
+  const L = cur, at = mi, side = L.side;
+  BUILD = { running: true, stop: false, msg: 'Working out how often this position comes up\u2026', todo: [] }; renderBuild();
+  try {
+    // the chance of reaching this position: the opponent moves that lead here, by how often they're played
+    let p = 1;
+    for (let i = 0; i < at && !BUILD.stop; i++) if (!myPly(L, i + 1)) {
+      const m = parseExplorer(await bookExplorer(L.pos[i]), side).moves.find(x => stripCheck(x.san) === stripCheck(L.mv[i + 1].san));
+      p *= m ? m.share : 0;
+    }
+    const threshold = 1 / BK.cover;
+    if (p < threshold) {
+      BUILD = { running: false, msg: 'This position comes up in fewer than 1 in ' + BK.cover + ' games, so there is nothing to build.', todo: [] };
+      return renderBuild();
+    }
+    const rep = new Map(); // your repertoire's moves per position
+    for (const l of lines) if (l.side === side) { const K = posKeys(l); for (let i = 0; i < l.n; i++) (rep.get(K[i]) || rep.set(K[i], new Set()).get(K[i])).add(l.mv[i + 1].san); }
+    const r = await buildCoverage({
+      start: { fen: L.pos[at], path: L.sans.slice(0, at), p }, side, threshold,
+      explorer: async f => parseExplorer(await bookExplorer(f), side).moves, repMoves: k => rep.get(k),
+      onProgress: pr => { BUILD.msg = 'Looked at ' + pr.requests + ' positions, ' + pr.added + ' replies to add\u2026'; renderBuild(); },
+      stopped: () => BUILD.stop,
+    });
+    if (r.add.length) { addPaths(L, at, r.add); rebuildAt(posKeys(L)[at]); addedNote(side, r.add.length + (r.add.length === 1 ? ' reply' : ' replies')); }
+    BUILD = { running: false, todo: r.todo, num: L.num, black: L.black,
+      msg: (r.add.length ? 'Added ' + r.add.length + (r.add.length === 1 ? ' reply' : ' replies') + '. ' : 'Nothing to add. ')
+        + (r.todo.length ? r.todo.length + (r.todo.length === 1 ? ' position needs' : ' positions need') + ' your move.' : 'Everything that comes up this often is covered.')
+        + (r.truncated ? ' Stopped after ' + r.requests + ' positions: tap Build again to go on.' : '') };
+  } catch (e) {
+    BUILD = { running: false, todo: [], msg: e.login ? 'The Lichess opening explorer asks for a login: see above.' : 'Could not build: ' + esc(e.message) + '.' };
+  }
+  renderBuild();
 }
 $('#book').onclick = async e => {
   const b = e.target.closest('button');
@@ -900,6 +967,14 @@ $('#book').onclick = async e => {
     renderBook(); return;
   }
   if (b && b.id === 'bksave') { BK.token = $('#bktok').value.trim(); saveBK(); BOOKC.clear(); renderBook(); return; }
+  if (b && b.id === 'bkrun') { if (!practicing()) runBuild(); return; }
+  if (b && b.id === 'bkstop') { if (BUILD) BUILD.stop = true; return; }
+  if (b && b.dataset.go !== undefined) {
+    const t = BUILD && BUILD.shown && BUILD.shown[+b.dataset.go]; if (!t) return;
+    const k = posKey(t.fen), l = lineThrough(lines, k, cur.side);
+    if (l) jumpTo(l, posKeys(l).indexOf(k));
+    return;
+  }
   if (!BOOK || BOOK.L !== cur || BOOK.at !== mi) return;
   if (b && b.id === 'bkcommon') { addToRepertoire(cur, mi, BOOK.common.map(m => m.san), false); return; }
   const row = e.target.closest('.bkr'); if (!row) return;
@@ -909,7 +984,10 @@ $('#book').onclick = async e => {
   const l = lines.find(x => x.side === cur.side && (j => j >= 0 && j < x.n && stripCheck(x.mv[j + 1].san) === stripCheck(m.san))(posKeys(x).indexOf(K)));
   if (l) jumpTo(l, posKeys(l).indexOf(K) + 1); else addToRepertoire(cur, mi, [m.san], true);
 };
-$('#book').onchange = e => { if (e.target.id === 'bkrating') { BK.rating = +e.target.value; saveBK(); renderBook(); } };
+$('#book').onchange = e => {
+  if (e.target.id === 'bkrating') { BK.rating = +e.target.value; saveBK(); renderBook(); }
+  if (e.target.id === 'bkcover') { BK.cover = +e.target.value; saveBK(); }
+};
 
 /* ---------- progress overview ---------- */
 const pct = (n, all) => all ? Math.round(100 * n / all) : 0;

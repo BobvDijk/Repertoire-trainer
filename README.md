@@ -14,6 +14,9 @@ Data is stored on the device (localStorage). The app only goes online for the op
 - Installable and works offline (service worker).
 - **Opening book** (Book tab): what Lichess players at your rating and above (or masters) play in a
   position, with results; add moves to your repertoire from it, or all common opponent replies at once.
+  **Build from here** walks the tree by how often positions come up at your level (not a fixed depth):
+  it adds every opponent reply you'll meet in at least 1 in N games (100–1000) and lists the positions
+  where your own move is still missing, most likely first.
 - **Stockfish evaluation** (optional): at the end of each line, or for any position with ⚖ Evaluate.
   Stockfish 19 lite (WebAssembly, ~1.9 MB) runs on the device and is only downloaded on first use.
 - **Sync between devices** (optional, Firebase): sign in with email + password on each device to keep
@@ -37,6 +40,7 @@ vendor/firebase/      Firebase JS SDK 10.14.1 (Apache-2.0), served from this sit
 vendor/stockfish/     Stockfish 19 lite, single-threaded WebAssembly build (GPL-3.0)
 src/engine.js         Stockfish in a Web Worker over UCI; score / line formatting
 src/book.js           Lichess opening explorer: URLs, parsing, rating bands, common replies
+src/build.js          Build from here: cover replies by how often they come up
 firestore.rules       security rules: each user can only read/write their own data
 vendor/chess.mjs      chess.js 1.4.0 (BSD-2), its ES-module build
 sw.js, manifest.webmanifest, icons/   offline / install support
