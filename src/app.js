@@ -2,7 +2,7 @@
 import { Chess } from '../vendor/chess.mjs';
 import { buildLines, renumber, writePgn, addLines } from './pgn.js';
 import { posKey, prepare, posKeys, edgeKeys, pathText, isWhitePly, plyNumber,
-  buildRepIndex, lineThrough, buildGraph, spanTree, removeMoves, moveLabel, followTranspositions } from './position.js';
+  buildRepIndex, lineThrough, buildGraph, spanTree, removeMoves, moveLabel, followTranspositions, stripCheck } from './position.js';
 import { linePriority, smartStartIndex, recordReview, recordMistake, recordGameMistake, smartOrder, poolEdgeKeys, dueSummary } from './smart.js';
 import { progressStats, weakMoves, repertoireMoveKeys } from './stats.js';
 import { lichessGamesUrl, lichessAnalysisUrl, parseLichessGames, mergeGames, summarize, shouldAutoCheck, migrateReview, addAccount,
@@ -11,6 +11,7 @@ import * as Q from './quiz.js';
 import { unlockAudio, thump, speak } from './effects.js';
 import { createSync } from './sync.js';
 import { analyse, stopEngine, forSide, scoreText, pvSan, gameOverText } from './engine.js';
+import { explorerUrl, parseExplorer, commonReplies, ratingFromUser, bucketFor, shortCount, RATING_BUCKETS, MIN_SHARE } from './book.js';
 import { firebaseConfig } from './firebase-config.js';
 
 let pw = null;
@@ -150,7 +151,7 @@ function show(a) {
   $('#big').textContent = mi > 0 ? plyNumber(cur, mi) + (isWhitePly(cur, mi) ? '. ' : '… ') + cur.mv[mi].san : 'Start';
   if (mi === cur.n && cur.n > 0 && !seen.has(cur.id)) { seen.add(cur.id); saveSeen(); }
   { const k = posKeys(cur)[mi]; if (!seenPos.has(k)) { seenPos.add(k); savePos(); } }
-  updProg(); renderEx(); if (TT) treeSync();
+  updProg(); renderEx(); if (TT) treeSync(); if (TAB === 'book') bookSoon();
   if (S.eng && !pr && cur.n > 0 && mi === cur.n) evaluate(); else stopEngine();
 }
 function loadLine(startAt) {
@@ -353,18 +354,26 @@ const hideNote = () => $('#note').classList.add('hide');
 let PEND = null, LASTADD = null;
 function addMove() {
   if (!PEND || PEND.L !== cur || PEND.mi !== mi) return;
-  const L = cur, m = PEND.m, sd = L.side, path = [...L.sans.slice(0, mi), m.san];
-  LASTADD = { sd, add: ADD[sd].slice(), rm: RM[sd].slice(), key: posKeys(L)[mi] };
-  const k = posKeys(L)[mi] + m.san;
-  if (RM[sd].some(x => x.k === k)) { RM[sd] = RM[sd].filter(x => x.k !== k); saveRM(); } // removed before: not any more
-  // an addition this one extends isn't needed any more
-  ADD[sd] = ADD[sd].filter(a => !(a.cn === L.cn && a.sans.length < path.length && a.sans.every((x, i) => x === path[i])));
-  ADD[sd].push({ cn: L.cn, sans: path }); saveADD();
-  const c2 = new Chess(L.pos[mi]); c2.move(m);
-  const label = moveLabel(L, mi + 1, m.san);
-  PEND = null;
-  rebuildAt(posKey(c2.fen()));
-  note('Added ' + label + ' to your ' + (sd === 'b' ? 'Black' : 'White') + ' repertoire. <button id="addundo" style="padding:3px 12px;min-height:0;font-size:13px">Undo</button>');
+  const { m } = PEND; PEND = null;
+  addToRepertoire(cur, mi, [m.san], true);
+}
+// Add moves (SAN) played at ply `at` of line L, in L's chapter; go: then show the first one.
+function addToRepertoire(L, at, sans, go) {
+  const sd = L.side;
+  LASTADD = { sd, add: ADD[sd].slice(), rm: RM[sd].slice(), key: posKeys(L)[at] };
+  for (const san of sans) {
+    const path = [...L.sans.slice(0, at), san], k = posKeys(L)[at] + san;
+    RM[sd] = RM[sd].filter(x => x.k !== k); // removed before: not any more
+    // an addition this one extends isn't needed any more
+    ADD[sd] = ADD[sd].filter(a => !(a.cn === L.cn && a.sans.length < path.length && a.sans.every((x, i) => x === path[i])));
+    ADD[sd].push({ cn: L.cn, sans: path });
+  }
+  saveRM(); saveADD();
+  let key = posKeys(L)[at];
+  if (go) { const c2 = new Chess(L.pos[at]); c2.move(sans[0]); key = posKey(c2.fen()); }
+  const what = sans.length === 1 ? moveLabel(L, at + 1, sans[0]) : sans.length + ' replies';
+  rebuildAt(key);
+  note('Added ' + what + ' to your ' + (sd === 'b' ? 'Black' : 'White') + ' repertoire. <button id="addundo" style="padding:3px 12px;min-height:0;font-size:13px">Undo</button>');
 }
 $('#note').onclick = e => {
   if (e.target.closest('#appreload')) location.reload();
@@ -813,13 +822,94 @@ function treeSync() {
 let TAB = 'moves';
 function setTab(t) {
   TAB = t; TT = t === 'tree';
-  $('#mv').classList.toggle('hide', t !== 'moves'); $('#tree').classList.toggle('hide', !TT); $('#stats').classList.toggle('hide', t !== 'progress');
-  $('#tabm').classList.toggle('p', t === 'moves'); $('#tabt').classList.toggle('p', TT); $('#tabp').classList.toggle('p', t === 'progress');
+  $('#mv').classList.toggle('hide', t !== 'moves'); $('#tree').classList.toggle('hide', !TT); $('#stats').classList.toggle('hide', t !== 'progress'); $('#book').classList.toggle('hide', t !== 'book');
+  $('#tabm').classList.toggle('p', t === 'moves'); $('#tabt').classList.toggle('p', TT); $('#tabp').classList.toggle('p', t === 'progress'); $('#tabb').classList.toggle('p', t === 'book');
   $('#tcol').classList.toggle('hide', !TT); $('#texp').classList.toggle('hide', !TT);
   if (TT) { TSIG = ''; treeSync(); }
   if (t === 'progress') renderStats();
+  if (t === 'book') renderBook();
 }
-$('#tabm').onclick = () => setTab('moves'); $('#tabt').onclick = () => setTab('tree'); $('#tabp').onclick = () => setTab('progress');
+$('#tabm').onclick = () => setTab('moves'); $('#tabt').onclick = () => setTab('tree'); $('#tabp').onclick = () => setTab('progress'); $('#tabb').onclick = () => setTab('book');
+
+/* ---------- opening book (Lichess opening explorer) ---------- */
+// src: 'lichess' (players rated `rating` and up, blitz/rapid/classical) or 'masters'.
+// token: a Lichess API token, only if the explorer asks for a login; kept on this device only.
+const BK = { src: 'lichess', rating: 1600, token: '', ...load('rp-book', {}) };
+const saveBK = () => store('rp-book', { src: BK.src, rating: BK.rating, token: BK.token });
+const BOOKC = new Map(); // url -> explorer answer (for this session)
+let BOOK = null, bookT = null;
+const bookSoon = () => { clearTimeout(bookT); bookT = setTimeout(renderBook, 250); };
+async function fetchBook(url) {
+  const r = await fetch(url, { headers: BK.token ? { Authorization: 'Bearer ' + BK.token } : {} });
+  if (r.status === 401 || r.status === 403) { const e = new Error('Lichess asks for a login'); e.login = true; throw e; }
+  if (r.status === 429) throw new Error('Lichess asks to wait a minute (rate limit)');
+  if (!r.ok) throw new Error('Lichess answered ' + r.status);
+  return r.json();
+}
+const pctTxt = x => Math.round(100 * x) + '%';
+async function renderBook() {
+  const el = $('#book');
+  if (!cur || TAB !== 'book') return;
+  const L = cur, at = mi, fen = L.pos[at], here = () => cur === L && mi === at && TAB === 'book';
+  const small = 'style="padding:3px 10px;min-height:0;font-size:13px"';
+  el.innerHTML = '<div class="row" style="gap:6px"><button id="bksrc" data-v="lichess" class="' + (BK.src === 'lichess' ? 'p' : '') + '" ' + small + '>Lichess players</button><button id="bksrc2" data-v="masters" class="' + (BK.src === 'masters' ? 'p' : '') + '" ' + small + '>Masters</button>'
+    + (BK.src === 'lichess' ? '<select id="bkrating" ' + small + '>' + RATING_BUCKETS.map(b => '<option value="' + b + '"' + (b === bucketFor(BK.rating) ? ' selected' : '') + '>' + (b ? 'rated ' + b + '+' : 'all ratings') + '</option>').join('') + '</select>'
+      + (RV.accs.length ? '<button id="bkme" ' + small + '>Use my Lichess rating</button>' : '') : '') + '</div>'
+    + '<div id="bkbody" class="sub" style="margin-top:8px">' + (playing ? 'Pause to see the book for this position.' : 'Loading…') + '</div>';
+  if (playing) return;
+  const url = explorerUrl(BK.src, fen, { rating: BK.rating });
+  let data = BOOKC.get(url);
+  if (!data) {
+    try { data = await fetchBook(url); BOOKC.set(url, data); }
+    catch (e) {
+      if (!here()) return;
+      $('#bkbody').innerHTML = e.login
+        ? 'The Lichess opening explorer asks for a Lichess login. <a href="https://lichess.org/account/oauth/token/create?description=Repertoire%20Trainer" target="_blank" rel="noopener">Create a token on Lichess</a> (no permissions needed) and paste it here:'
+          + '<div class="row" style="margin-top:6px"><input id="bktok" class="inp" placeholder="lip_…" autocomplete="off"><button id="bksave" class="p">Save</button></div>'
+        : 'Could not load the book: ' + esc(e.message) + (navigator.onLine === false ? ' (you are offline)' : '') + '.';
+      return;
+    }
+  }
+  if (!here()) return;
+  const p = parseExplorer(data, L.side), mine = myPly(L, at + 1), K = posKeys(L)[at];
+  // moves your repertoire already has here
+  const have = new Set(lines.filter(l => l.side === L.side).map(l => { const j = posKeys(l).indexOf(K); return j >= 0 && j < l.n ? stripCheck(l.mv[j + 1].san) : null; }).filter(Boolean));
+  const inRep = m => have.has(stripCheck(m.san));
+  const common = mine ? [] : commonReplies(p.moves).filter(m => !inRep(m));
+  BOOK = { L, at, p, common };
+  $('#bkbody').innerHTML = (p.opening ? '<div class="bkop">' + esc(p.opening) + '</div>' : '')
+    + (!p.total ? 'No games with this position in this database.'
+      : '<div>' + shortCount(p.total) + ' games · ' + (mine ? 'your move: tap one to add it to your repertoire' : 'their move: tap one to add it, or add the common replies') + '</div>'
+        + (common.length ? '<button id="bkcommon" class="p" style="padding:3px 10px;min-height:0;font-size:13px;margin:6px 0">Add replies played in ≥ ' + pctTxt(MIN_SHARE) + ' of games (' + common.length + ')</button>' : '')
+        + p.moves.map((m, x) => '<div class="bkr" data-i="' + x + '"><b class="bks">' + esc(m.san) + (inRep(m) ? ' ✓' : '') + '</b>'
+          + '<span class="bkn">' + pctTxt(m.share) + ' · ' + shortCount(m.n) + '</span>'
+          + '<span class="bkbar" title="win ' + pctTxt(m.w) + ' / draw ' + pctTxt(m.d) + ' / loss ' + pctTxt(m.l) + ' for you"><i class="bw" style="width:' + pctTxt(m.w) + '"></i><i class="bd" style="width:' + pctTxt(m.d) + '"></i><i class="bl" style="width:' + pctTxt(m.l) + '"></i></span>'
+          + '<span class="bkp">' + pctTxt(m.score) + '</span></div>').join('')
+        + '<div class="sub" style="margin-top:4px">Bar and % are results for you (green win, grey draw, red loss). ✓ = in your repertoire.</div>');
+}
+$('#book').onclick = async e => {
+  const b = e.target.closest('button');
+  if (b && b.dataset.v) { BK.src = b.dataset.v; saveBK(); renderBook(); return; }
+  if (b && b.id === 'bkme') {
+    b.textContent = 'Looking up…';
+    try {
+      const r = await fetch('https://lichess.org/api/user/' + encodeURIComponent(RV.accs[0].u));
+      const rating = r.ok ? ratingFromUser(await r.json()) : null;
+      if (rating) { BK.rating = rating; saveBK(); }
+    } catch (err) { /* offline: keep the current band */ }
+    renderBook(); return;
+  }
+  if (b && b.id === 'bksave') { BK.token = $('#bktok').value.trim(); saveBK(); BOOKC.clear(); renderBook(); return; }
+  if (!BOOK || BOOK.L !== cur || BOOK.at !== mi) return;
+  if (b && b.id === 'bkcommon') { addToRepertoire(cur, mi, BOOK.common.map(m => m.san), false); return; }
+  const row = e.target.closest('.bkr'); if (!row) return;
+  const m = BOOK.p.moves[+row.dataset.i]; if (!m) return;
+  // in the repertoire already: go there; otherwise add it and go there
+  const K = posKeys(cur)[mi];
+  const l = lines.find(x => x.side === cur.side && (j => j >= 0 && j < x.n && stripCheck(x.mv[j + 1].san) === stripCheck(m.san))(posKeys(x).indexOf(K)));
+  if (l) jumpTo(l, posKeys(l).indexOf(K) + 1); else addToRepertoire(cur, mi, [m.san], true);
+};
+$('#book').onchange = e => { if (e.target.id === 'bkrating') { BK.rating = +e.target.value; saveBK(); renderBook(); } };
 
 /* ---------- progress overview ---------- */
 const pct = (n, all) => all ? Math.round(100 * n / all) : 0;
