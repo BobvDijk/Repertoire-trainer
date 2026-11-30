@@ -3,7 +3,7 @@ import { Chess } from '../vendor/chess.mjs';
 import { buildLines, renumber, writePgn } from './pgn.js';
 import { posKey, prepare, posKeys, edgeKeys, pathText, isWhitePly, plyNumber,
   buildRepIndex, lineThrough, buildGraph, spanTree, removeMoves, moveLabel } from './position.js';
-import { linePriority, smartStartIndex, recordReview, smartOrder, poolEdgeKeys, dueSummary } from './smart.js';
+import { linePriority, smartStartIndex, recordReview, recordMistake, smartOrder, poolEdgeKeys, dueSummary } from './smart.js';
 import { lichessGamesUrl, parseLichessGames, mergeGames, summarize, shouldAutoCheck, migrateReview, addAccount,
   removeAccount, gameKey, toReview, capReviewed, fetchMax, FIRST_FETCH } from './review.js';
 import * as Q from './quiz.js';
@@ -22,6 +22,8 @@ const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 let syncDirty = () => {};
 const S = { spd: 2, pau: 3, shuf: false, loop: true, stay: false, skip: true, mode: 'full', snd: false, say: false, ...load('rp-set', {}) };
 const save = () => { store('rp-set', S); syncDirty('state'); };
+// Smart review and Practice both pick lines by what's due
+const spaced = () => S.mode === 'smart' || S.mode === 'practice';
 const seen = new Set(load('rp-seen', []));
 const saveSeen = () => { store('rp-seen', [...seen]); syncDirty('progress'); };
 const seenPos = new Set(load('rp-pos', []));
@@ -74,7 +76,7 @@ function renderEx() {
   $('#exmv').innerHTML = exKids.map((c, x) => '<button data-k="' + x + '" style="padding:4px 10px">' + c.s + ' <span class="sub">×' + c.n + '</span></button>').join('') || '<span class="sub">No further moves from here.</span>';
 }
 function updProg() {
-  if (S.mode === 'smart') { const d = dueSummary(PE || (PE = poolEdgeKeys(pool)), edges); $('#prog').textContent = d.due + ' of ' + d.total + ' moves due for review'; return; }
+  if (spaced()) { const d = dueSummary(PE || (PE = poolEdgeKeys(pool)), edges); $('#prog').textContent = d.due + ' of ' + d.total + ' moves due for review'; return; }
   const n = pool.filter(l => seen.has(l.id)).length; $('#prog').textContent = 'Seen ' + n + ' of ' + pool.length + ' lines';
 }
 
@@ -120,18 +122,21 @@ function drawBoard(fen, mv, anim) {
   endDrag(); $('#board').innerHTML = h; sel = null;
   if (anim && mv) slide(mv);
 }
-function drawMoves() {
+function drawMoves(upTo = cur.n) {
   let h = '', num = cur.num;
-  for (let i = 1; i <= cur.n; i++) {
+  for (let i = 1; i <= Math.min(upTo, cur.n); i++) {
     if (isWhitePly(cur, i)) h += `<b>${num}.</b>`; else { if (i === 1) h += `<b>${num}…</b>`; num++; }
     h += `<span data-i="${i}">${cur.mv[i].san}</span>`;
   }
-  $('#mv').innerHTML = h || '<span class="sub">No playable moves in this line.</span>';
+  $('#mv').innerHTML = h || (cur.n ? '' : '<span class="sub">No playable moves in this line.</span>');
 }
 let et = null;
 function show(a) {
-  drawBoard(cur.pos[mi], cur.mv[mi], a); drawArrows((cur.ar || [])[mi]); if (a) fx(cur.mv[mi]);
-  if (a && mi > 0) { recordReview(edges, edgeKeys(cur)[mi]); clearTimeout(et); et = setTimeout(saveEdges, 500); }
+  const pr = practicing();
+  if (pr) drawMoves(mi); // only the moves played so far
+  // in practice the PGN's arrows could give the next move away; practice records reviews itself
+  drawBoard(cur.pos[mi], cur.mv[mi], a); drawArrows(pr ? '' : (cur.ar || [])[mi]); if (a) fx(cur.mv[mi]);
+  if (a && mi > 0 && !pr) { recordReview(edges, edgeKeys(cur)[mi]); clearTimeout(et); et = setTimeout(saveEdges, 500); }
   $('#mv').querySelectorAll('span').forEach(s => s.classList.toggle('on', +s.dataset.i === mi));
   const on = $('#mv span.on');
   if (on) { const box = $('#mv'); const t = on.offsetTop - box.offsetTop; if (t < box.scrollTop || t > box.scrollTop + box.clientHeight - 40) box.scrollTop = t - 60; }
@@ -144,17 +149,18 @@ function show(a) {
 }
 function loadLine(startAt) {
   cur = pool[order[oi]]; prepare(cur);
-  mi = startAt !== undefined ? startAt : anchor ? anchor.m.get(cur) : S.mode === 'branch' ? Math.max(0, startIdx(cur)) : S.mode === 'smart' ? smartStartIndex(cur, edges) : 0;
+  mi = startAt !== undefined ? startAt : anchor ? anchor.m.get(cur) : S.mode === 'branch' ? Math.max(0, startIdx(cur)) : spaced() ? smartStartIndex(cur, edges) : 0;
   if (cur.g !== lastG) { lastG = cur.g; if (cur.or) flip = cur.or === 'black'; }
+  if (practicing()) flip = cur.side === 'b'; // practice from your own side
   $('#lname').textContent = cur.name;
   $('#lsub').textContent = `Line ${cur.k} of ${cur.of} · ${oi + 1}/${order.length} in queue${seen.has(cur.id) ? ' · ✓ seen' : ''}${mi > 0 ? ' · from move ' + (cur.num + Math.floor((mi + (cur.black ? 1 : 0)) / 2)) : ''}` + (cur.bad ? ' · line stops at ' + moveLabel(cur, cur.badAt.ply, cur.badAt.san) + ' (not a legal move here)' : '');
-  drawMoves(); show();
+  drawMoves(); show(); prStep();
 }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
 function mkOrder() {
   order = pool.map((_, i) => i);
   if (anchor) { if (S.shuf) shuffle(order); return; }
-  if (S.mode === 'smart') { order = smartOrder(pool, edges); return; }
+  if (spaced()) { order = smartOrder(pool, edges); return; }
   if (S.skip) {
     const u = order.filter(i => !done(pool[i]));
     if (u.length) order = u;
@@ -164,7 +170,7 @@ function mkOrder() {
 }
 function setPool(ci) { baseCi = ci; anchor = null; PE = null; pool = base(); oi = 0; lastG = -1; mkOrder(); loadLine(); }
 function nextLine(auto) {
-  if (S.mode === 'smart' && !anchor) { mkOrder(); if (auto && !S.loop && linePriority(pool[order[0]], edges) < 1) return false; oi = 0; }
+  if (spaced() && !anchor) { mkOrder(); if (auto && !S.loop && linePriority(pool[order[0]], edges) < 1) return false; oi = 0; }
   else if (oi + 1 >= order.length) { if (auto && !S.loop) return false; mkOrder(); oi = 0; }
   else oi++;
   skipDone(); loadLine(); return true;
@@ -372,6 +378,7 @@ function selectSq(s) {
 function tryMove(from, to) {
   const fen = cur.pos[mi], cands = new Chess(fen).moves({ square: from, verbose: true }).filter(m => m.to === to);
   if (!cands.length) return false;
+  if (practicing()) return PR.wait ? prMove(cands) : (clearSel(), true); // ignore moves while the app plays
   if (QZ && QZ.on && !QZ.done) {
     if (!Q.isRepertoireMove(QZ.o, cands.map(m => m.san))) { Q.miss(QZ); clearSel(); $('#qzm').textContent = '✗ ' + cands[0].san + ' isn’t your repertoire move here — try again, or show the answer.'; return true; }
     qzDone(true);
@@ -466,7 +473,7 @@ function bind(id, key, fmt) {
   uiSync.push(() => { el.value = S[key]; u(); });
 }
 bind('spd', 'spd', v => (Math.round(v * 10) / 10) + 's'); bind('pau', 'pau', v => v + 's');
-$('#mode').value = S.mode; uiSync.push(() => { $('#mode').value = S.mode; }); $('#mode').onchange = e => { S.mode = e.target.value; save(); if (pool.length) { mkOrder(); oi = 0; loadLine(); } };
+$('#mode').value = S.mode; uiSync.push(() => { $('#mode').value = S.mode; applyMode(); }); $('#mode').onchange = e => { S.mode = e.target.value; save(); applyMode(); if (pool.length) { mkOrder(); oi = 0; loadLine(); } };
 let rt;
 $('#rst').onclick = e => {
   const b = e.target;
@@ -479,7 +486,8 @@ for (const k of ['shuf', 'loop', 'stay', 'skip', 'snd', 'say']) {
 }
 document.addEventListener('keydown', e => {
   if (!cur || $('#player').classList.contains('hide') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  if (e.code === 'Space') { e.preventDefault(); setPlay(!playing); }
+  if (e.code === 'Space') { e.preventDefault(); if (!practicing()) setPlay(!playing); }
+  else if (practicing() && /Arrow(Left|Right)/.test(e.key)) return;
   else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
   else if (e.key === 'n' || e.key === 'N') { nextLine(); if (playing) tick(); }
   else if (e.key === 'p' || e.key === 'P') { prevLine(); if (playing) tick(); }
@@ -714,6 +722,76 @@ $('#tree').onclick = e => {
 
 /* ---------- offline / install ---------- */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ---------- practice: the app plays the opponent, you play your own moves ---------- */
+const PR = { wait: false, miss: 0, right: 0, wrong: 0, t: null };
+function practicing() { return S.mode === 'practice' && !(QZ && QZ.on); }
+const myPly = (L, i) => isWhitePly(L, i) === (L.side !== 'b');
+const prMsg = t => { $('#prm').textContent = t; };
+function prScore() { $('#prs').textContent = PR.right + ' right' + (PR.wrong ? ' · ' + PR.wrong + ' to work on' : ''); }
+function edgesChanged() { clearTimeout(et); et = setTimeout(saveEdges, 500); }
+function applyMode() {
+  const on = S.mode === 'practice';
+  document.body.classList.toggle('practice', on); $('#pr').classList.toggle('hide', !on);
+  if (on) {
+    if (playing) setPlay(false);
+    if (TT) setTab(false);
+    prScore();
+    const panel = $('#player > div:last-child'); // on phones: bring the practice card into view
+    if (panel && panel.scrollHeight > panel.clientHeight + 1) panel.scrollTop = 0;
+  } else { clearTimeout(PR.t); PR.wait = false; }
+}
+// Next step in the current line: play the opponent's move, wait for yours, or finish the line.
+function prStep() {
+  clearTimeout(PR.t); PR.wait = false;
+  if (!practicing() || !cur) return;
+  $('#prshow').classList.add('hide');
+  const i = mi + 1;
+  if (i > cur.n) {
+    prMsg('✓ Line complete' + (cur.bad ? ' (the PGN line stops here)' : '') + '. Next line…');
+    PR.t = setTimeout(() => { if (!nextLine(true)) prMsg('✓ Nothing due right now. Come back later, or pick another chapter.'); }, Math.max(1200, S.pau * 1000));
+    return;
+  }
+  if (!myPly(cur, i)) { // the opponent's move
+    prMsg('…');
+    PR.t = setTimeout(() => { mi = i; recordReview(edges, edgeKeys(cur)[mi]); edgesChanged(); show(true); prStep(); }, mi ? 600 : 900);
+    return;
+  }
+  PR.wait = true; PR.miss = 0;
+  $('#prshow').classList.remove('hide');
+  prMsg('Your move' + (mi ? ' after ' + moveLabel(cur, mi, cur.mv[mi].san) : '') + '.');
+}
+function prRight(L, i) {
+  if (!PR.miss) { recordReview(edges, edgeKeys(L)[i]); edgesChanged(); PR.right++; prScore(); }
+}
+function prWrong() {
+  if (!PR.miss) { recordMistake(edges, edgeKeys(cur)[mi + 1]); edgesChanged(); PR.wrong++; prScore(); }
+  PR.miss++;
+}
+// The move you made (cands: the legal moves from the square you moved from to the square you chose).
+function prMove(cands) {
+  clearSel();
+  const i = mi + 1, sans = cands.map(m => m.san);
+  if (sans.includes(cur.mv[i].san)) { prRight(cur, i); mi = i; show(); fx(cur.mv[mi]); prStep(); return true; }
+  // another move your repertoire has here: carry on in that line
+  const K = posKeys(cur)[mi];
+  for (const src of [pool, base()]) for (const l of src) {
+    if (l === cur || l.side !== cur.side) continue;
+    const j = posKeys(l).indexOf(K);
+    if (j >= 0 && j < l.n && sans.includes(l.mv[j + 1].san)) { prRight(l, j + 1); jumpTo(l, j + 1); fx(l.mv[j + 1]); return true; }
+  }
+  prWrong();
+  prMsg('✗ ' + cands[0].san + ' isn’t your move here. Try again' + (PR.miss > 1 ? ', or tap Show move.' : '.'));
+  return true;
+}
+$('#prshow').onclick = () => {
+  if (!PR.wait) return;
+  const m = cur.mv[mi + 1];
+  prWrong();
+  drawArrows('G' + m.from + m.to); prMsg('Play ' + m.san + ' to go on.');
+};
+$('#prskip').onclick = () => { clearTimeout(PR.t); nextLine(); };
+applyMode();
 
 /* ---------- sync between devices (Firebase; see sync.js) ---------- */
 // What each synced document holds on this device, and how to take one over from another device.

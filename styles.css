@@ -143,3 +143,6 @@ svg.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;will-change
 .inp{flex:1 1 160px;min-width:0;font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
 .rvr.done{opacity:.5}
 .rvr.done>div:first-child::after{content:' \2713 reviewed';color:var(--mut);font-size:12px}
+/* practice: nothing that gives the next move away, no autoplay */
+body.practice #cm,body.practice #tabs,body.practice #tree,body.practice #ex,body.practice #pp,body.practice #sb,body.practice #sf{display:none}
+@media(max-width:760px){#player>div:last-child>#pr{order:0}}

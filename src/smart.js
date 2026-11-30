@@ -36,6 +36,14 @@ export function recordReview(edges, key, now = Date.now()) {
   return e;
 }
 
+/**
+ * A move played wrong in practice: start its schedule over, so it is due again after the first
+ * interval (4 hours) and then has to be built back up.
+ */
+export function recordMistake(edges, key, now = Date.now()) {
+  return (edges[key] = [1, now]);
+}
+
 /** Pool order for Smart mode: highest priority first (tiny random jitter breaks ties). */
 export function smartOrder(pool, edges, now = Date.now(), rand = Math.random) {
   const p = pool.map(l => linePriority(l, edges, now) + rand() * 0.01);
