@@ -159,3 +159,8 @@ body.practice #cm,body.practice #tabs,body.practice #tree,body.practice #ex,body
 #stats h4{margin:14px 0 4px}
 body.practice #stats,body.quizq #stats,body.glance #stats{display:none}
 @media(max-width:760px){#player>div:last-child>#stats{order:4}#stats{max-height:none;overflow:visible}}
+/* note under the board controls (e.g. "+ Add to repertoire") */
+#note{padding:8px 12px;font-size:14px}
+/* on phones it stays pinned under the (pinned) controls, wherever the panel is scrolled */
+@media(max-width:760px){#player>div:last-child>#note{order:1;margin:0;position:sticky;top:var(--ctlh,52px);z-index:4;box-shadow:0 2px 6px rgba(0,0,0,.12)}}
+body.practice #note,body.quizq #note{display:none}
