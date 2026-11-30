@@ -3,3 +3,5 @@ _site/
 firebase-debug.log
 firestore-debug.log
 *-debug.log
+test-results/
+playwright-report/
