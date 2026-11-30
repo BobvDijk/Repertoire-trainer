@@ -329,7 +329,8 @@ function addMove() {
   note('Added ' + label + ' to your ' + (sd === 'b' ? 'Black' : 'White') + ' repertoire. <button id="addundo" style="padding:3px 12px;min-height:0;font-size:13px">Undo</button>');
 }
 $('#note').onclick = e => {
-  if (e.target.closest('#addmv')) addMove();
+  if (e.target.closest('#appreload')) location.reload();
+  else if (e.target.closest('#addmv')) addMove();
   else if (e.target.closest('#addundo')) undoAdd();
 };
 function undoAdd() {
@@ -817,7 +818,30 @@ $('#tree').onclick = e => {
 };
 
 /* ---------- offline / install ---------- */
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// Updates: the service worker serves the app from its offline copy and installs a new version in
+// the background. When that happens just after opening, switch to it right away; later, offer a
+// reload instead of interrupting. Also look for a new version whenever the app comes back to the front.
+const OPENED = Date.now();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadVersion = !!navigator.serviceWorker.controller; // not on the very first visit
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadVersion || reloading) return;
+    if (Date.now() - OPENED < 15000) { reloading = true; location.reload(); return; }
+    note('A new version of the app is ready. <button id="appreload" class="p" style="padding:3px 12px;min-height:0;font-size:13px">Reload</button>');
+    $('#appver').textContent = 'A new version is ready: reload the app to use it.';
+  });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  // which version is running (shown on the Repertoires screen)
+  navigator.serviceWorker.ready.then(() => {
+    const c = navigator.serviceWorker.controller; if (!c) return;
+    const ch = new MessageChannel();
+    ch.port1.onmessage = e => { if (!$('#appver').textContent) $('#appver').textContent = 'App version ' + e.data; };
+    c.postMessage('version', [ch.port2]);
+  }).catch(() => {});
+}
 
 /* ---------- practice: the app plays the opponent, you play your own moves ---------- */
 const PR = { wait: false, miss: 0, right: 0, wrong: 0, t: null };
