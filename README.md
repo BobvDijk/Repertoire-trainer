@@ -12,6 +12,8 @@ Data is stored on the device (localStorage). The app only goes online for the op
 - Repertoire tree view with transpositions.
 - **Lichess game review**: finds where your games left your repertoire, plus a quiz on those positions.
 - Installable and works offline (service worker).
+- **Stockfish evaluation** (optional): at the end of each line, or for any position with ⚖ Evaluate.
+  Stockfish 19 lite (WebAssembly, ~1.9 MB) runs on the device and is only downloaded on first use.
 - **Sync between devices** (optional, Firebase): sign in with email + password on each device to keep
   repertoires, settings, removed moves, Lichess accounts and progress in step.
 
@@ -30,6 +32,8 @@ src/sync.js           sync engine (what to upload / take over / merge), no Fireb
 src/sync-firebase.js  Firebase Auth + Firestore glue, loaded only when sync is used
 src/firebase-config.js  your Firebase project settings (null = no sync)
 vendor/firebase/      Firebase JS SDK 10.14.1 (Apache-2.0), served from this site
+vendor/stockfish/     Stockfish 19 lite, single-threaded WebAssembly build (GPL-3.0)
+src/engine.js         Stockfish in a Web Worker over UCI; score / line formatting
 firestore.rules       security rules: each user can only read/write their own data
 vendor/chess.mjs      chess.js 1.4.0 (BSD-2), its ES-module build
 sw.js, manifest.webmanifest, icons/   offline / install support
@@ -91,3 +95,11 @@ npx firebase-tools emulators:start --project demo-repertoire
 ```
 Then open `http://localhost:8000/?emulator`: the app uses the local emulators instead of a real
 project (only on localhost).
+
+## Licence
+GPL-3.0 (see [LICENSE](LICENSE)). Included third-party parts keep their own licences:
+- Stockfish 19 (stockfish.js), GPL-3.0: `vendor/stockfish/` (source: https://github.com/nmrugg/stockfish.js,
+  https://github.com/official-stockfish/Stockfish)
+- chess.js 1.4.0, BSD-2-Clause: `vendor/chess.mjs`, `vendor/chess.js-LICENSE`
+- Firebase JS SDK 10.14.1, Apache-2.0: `vendor/firebase/`
+- Chess pieces "cburnett" by Colin M.L. Burnett, GPLv2+ (in `index.html`)

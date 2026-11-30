@@ -10,6 +10,7 @@ import { lichessGamesUrl, parseLichessGames, mergeGames, summarize, shouldAutoCh
 import * as Q from './quiz.js';
 import { unlockAudio, thump, speak } from './effects.js';
 import { createSync } from './sync.js';
+import { analyse, stopEngine, forSide, scoreText, pvSan, gameOverText } from './engine.js';
 import { firebaseConfig } from './firebase-config.js';
 
 let pw = null;
@@ -21,7 +22,7 @@ const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSO
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full or blocked */ } };
 // Tells the sync engine (when signed in) that a synced document changed on this device.
 let syncDirty = () => {};
-const S = { spd: 0.8, pau: 1, shuf: false, loop: true, stay: false, skip: true, mode: 'full', snd: false, say: false, ...load('rp-set', {}) };
+const S = { spd: 0.8, pau: 1, shuf: false, loop: true, stay: false, skip: true, mode: 'full', snd: false, say: false, eng: false, ...load('rp-set', {}) };
 const save = () => { store('rp-set', S); syncDirty('state'); };
 // Smart review and Practice both pick lines by what's due
 const spaced = () => S.mode === 'smart' || S.mode === 'practice';
@@ -149,6 +150,7 @@ function show(a) {
   if (mi === cur.n && cur.n > 0 && !seen.has(cur.id)) { seen.add(cur.id); saveSeen(); }
   { const k = posKeys(cur)[mi]; if (!seenPos.has(k)) { seenPos.add(k); savePos(); } }
   updProg(); renderEx(); if (TT) treeSync();
+  if (S.eng && !pr && cur.n > 0 && mi === cur.n) evaluate(); else stopEngine();
 }
 function loadLine(startAt) {
   cur = pool[order[oi]]; prepare(cur);
@@ -159,6 +161,25 @@ function loadLine(startAt) {
   $('#lsub').textContent = `Line ${cur.k} of ${cur.of} · ${oi + 1}/${order.length} in queue${seen.has(cur.id) ? ' · ✓ seen' : ''}${mi > 0 ? ' · from move ' + (cur.num + Math.floor((mi + (cur.black ? 1 : 0)) / 2)) : ''}` + (cur.bad ? ' · line stops at ' + moveLabel(cur, cur.badAt.ply, cur.badAt.san) + ' (not a legal move here)' : '');
   drawMoves(); show(); prStep();
 }
+/* ---------- engine evaluation (Stockfish) ---------- */
+const EVAL_MS = 2000; // thinking time per position; autoplay waits this long at the end of a line
+// Evaluate the position on the board and show it in the note under the controls, from your side.
+function evaluate() {
+  const L = cur, at = mi, fen = L.pos[at], here = () => cur === L && mi === at;
+  const over = gameOverText(fen);
+  if (over) { note('<b>' + over + '</b>'); return; }
+  const put = (i, thinking) => {
+    if (!here() || !i) return;
+    const s = forSide(i, fen, L.side);
+    note('Stockfish: <b>' + scoreText(s) + '</b> for you · ' + pvSan(fen, i.pv) + ' <span class="sub">(depth ' + i.depth + (thinking ? ', thinking…' : '') + ')</span>');
+  };
+  note('Stockfish is thinking…');
+  analyse(fen, { ms: EVAL_MS, onInfo: i => put(i, true) })
+    .then(i => put(i, false))
+    .catch(e => { if (here()) note('Stockfish could not run: ' + e.message + '.'); });
+}
+$('#evgo').onclick = () => { if (cur && !practicing()) evaluate(); };
+
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
 function mkOrder() {
   order = pool.map((_, i) => i);
@@ -188,7 +209,7 @@ function tick() {
     if (end) { if (!nextLine(true)) { setPlay(false); return; } } else { mi++; show(true); }
     tick();
     // the last move stays up as long as any other move; the pause between lines comes on top
-  }, end ? (S.spd + S.pau) * 1000 : (mi === 0 ? 900 : S.spd * 1000));
+  }, end ? (S.spd + S.pau) * 1000 + (S.eng ? EVAL_MS : 0) : (mi === 0 ? 900 : S.spd * 1000));
 }
 async function setPlay(v) {
   playing = v; if (v) unlockAudio(); $('#pp').innerHTML = v ? PAUSE : PLAY;
@@ -530,7 +551,7 @@ $('#rst').onclick = e => {
   if (b.dataset.arm) { resetAt = Date.now(); store('rp-reset-at', resetAt); seen.clear(); saveSeen(); seenPos.clear(); savePos(); edges = {}; saveEdges(); delete b.dataset.arm; b.textContent = 'Reset progress'; clearTimeout(rt); if (pool.length) { mkOrder(); oi = 0; loadLine(); } }
   else { b.dataset.arm = 1; b.textContent = 'Tap again to confirm'; rt = setTimeout(() => { delete b.dataset.arm; b.textContent = 'Reset progress'; }, 3000); }
 };
-for (const k of ['shuf', 'loop', 'stay', 'skip', 'snd', 'say']) {
+for (const k of ['shuf', 'loop', 'stay', 'skip', 'snd', 'say', 'eng']) {
   const el = $('#' + k); el.checked = S[k]; uiSync.push(() => { el.checked = S[k]; });
   el.onchange = () => { S[k] = el.checked; save(); if (k === 'snd' || k === 'say') unlockAudio(); if ((k === 'shuf' || k === 'skip') && pool.length) { mkOrder(); oi = 0; loadLine(); } if (k === 'stay' && playing) { setPlay(false); setPlay(true); } };
 }
