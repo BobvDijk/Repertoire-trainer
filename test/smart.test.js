@@ -67,7 +67,7 @@ test('a mistake starts the move over: due again after 4 hours', () => {
   for (let i = 0; i < 5; i++) recordReview(e, 'k', NOW);       // well learned: next due in 16 days
   assert.ok(dueness(e, 'k', NOW + 5 * 24 * H) < 1);
   recordMistake(e, 'k', NOW);
-  assert.deepEqual(e.k, [1, NOW]);
+  assert.deepEqual(e.k, [1, NOW, 1], 'review count back to 1, one mistake counted');
   assert.ok(dueness(e, 'k', NOW + 3 * H) < 1);
   assert.ok(dueness(e, 'k', NOW + 4 * H) >= 1);
 });

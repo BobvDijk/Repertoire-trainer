@@ -1,6 +1,6 @@
 // Smart review: spaced repetition per move ("edge" = position + move).
-// edges[key] = [timesReviewed, lastReviewedMs]. A move is due when the time since its
-// last review exceeds the interval for its review count.
+// edges[key] = [timesReviewed, lastReviewedMs, timesWrong]. A move is due when the time since
+// its last review exceeds the interval for its review count.
 import { edgeKeys } from './position.js';
 
 /** Review intervals by review count: 0h, 4h, 1d, 3d, 7d, 16d, 35d (capped at the last). */
@@ -11,7 +11,8 @@ const MAX = 10;
 export function dueness(edges, key, now = Date.now()) {
   const e = edges[key];
   if (!e) return MAX;
-  return Math.min(MAX, (now - e[1]) / INTERVALS[Math.min(e[0], INTERVALS.length - 1)]);
+  const iv = INTERVALS[Math.min(e[0], INTERVALS.length - 1)];
+  return iv ? Math.min(MAX, (now - e[1]) / iv) : MAX; // review count 0: due right away
 }
 
 /** Line priority: sum of dueness over its due moves. */
@@ -41,7 +42,14 @@ export function recordReview(edges, key, now = Date.now()) {
  * interval (4 hours) and then has to be built back up.
  */
 export function recordMistake(edges, key, now = Date.now()) {
-  return (edges[key] = [1, now]);
+  const e = edges[key];
+  return (edges[key] = [1, now, ((e && e[2]) || 0) + 1]);
+}
+
+/** A move you got wrong in a real game: due in practice right away, and counted as a mistake. */
+export function recordGameMistake(edges, key, now = Date.now()) {
+  const e = edges[key];
+  return (edges[key] = [0, now, ((e && e[2]) || 0) + 1]);
 }
 
 /** Pool order for Smart mode: highest priority first (tiny random jitter breaks ties). */

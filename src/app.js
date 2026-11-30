@@ -3,7 +3,8 @@ import { Chess } from '../vendor/chess.mjs';
 import { buildLines, renumber, writePgn } from './pgn.js';
 import { posKey, prepare, posKeys, edgeKeys, pathText, isWhitePly, plyNumber,
   buildRepIndex, lineThrough, buildGraph, spanTree, removeMoves, moveLabel, followTranspositions } from './position.js';
-import { linePriority, smartStartIndex, recordReview, recordMistake, smartOrder, poolEdgeKeys, dueSummary } from './smart.js';
+import { linePriority, smartStartIndex, recordReview, recordMistake, recordGameMistake, smartOrder, poolEdgeKeys, dueSummary } from './smart.js';
+import { progressStats, weakMoves, repertoireMoveKeys } from './stats.js';
 import { lichessGamesUrl, parseLichessGames, mergeGames, summarize, shouldAutoCheck, migrateReview, addAccount,
   removeAccount, gameKey, toReview, capReviewed, fetchMax, FIRST_FETCH } from './review.js';
 import * as Q from './quiz.js';
@@ -505,7 +506,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // af: account filter ('' = all accounts).
 const RV = { accs: [], games: [], checked: 0, reviewed: [], view: 'review', af: '', res: null, busy: false, ...migrateReview(load('rp-lichess', {})) };
 const REV = new Set(RV.reviewed);
-const rvStore = () => store('rp-lichess', { accs: RV.accs, games: RV.games, checked: RV.checked, reviewed: capReviewed([...REV]), view: RV.view, af: RV.af });
+const FED = new Set(RV.fed || []); // games whose mistakes were already added to practice
+const rvStore = () => store('rp-lichess', { accs: RV.accs, games: RV.games, checked: RV.checked, reviewed: capReviewed([...REV]), fed: capReviewed([...FED]), view: RV.view, af: RV.af });
 const rvSave = () => { rvStore(); syncDirty('state'); };
 const accName = a => (RV.accs.find(x => x.u.toLowerCase() === a) || { u: a }).u;
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -532,6 +534,19 @@ function rvRender() {
   const pend = toReview(RV.games, REV), ps = summarize(pend, repFor);
   const issue = new Set(['dev', 'opp', 'end'].flatMap(t => ps.rows[t].flatMap(o => o.ids)));
   markReviewed(pend.filter(g => !issue.has(gameKey(g))).map(gameKey));
+  // Where you left your repertoire in a game, the repertoire move becomes due in practice (once per game).
+  let fed = 0;
+  for (const o of ps.rows.dev) {
+    const fresh = o.ids.filter(k => !FED.has(k));
+    if (!fresh.length) continue;
+    for (const k of repertoireMoveKeys(lines.filter(l => l.side === o.c), o.r.key, o.r.exp)) { recordGameMistake(edges, k); fed++; }
+    fresh.forEach(k => FED.add(k));
+  }
+  if (fed) {
+    saveEdges(); rvSave(); if (TAB === 'progress') renderStats();
+    const st = $('#rvst'); // added to the status line, after e.g. "Linked Bob · 20 games fetched."
+    st.textContent = (st.textContent ? st.textContent + ' ' : '') + fed + (fed > 1 ? ' moves' : ' move') + ' from your games added to practice.';
+  }
   $('#rvnew').textContent = issue.size ? ' · ' + issue.size + ' to review' : '';
   const G = (all ? RV.games : pend.filter(g => issue.has(gameKey(g)))).filter(g => (!cf || g.c === cf) && (!RV.af || g.a === RV.af));
   if (!G.length) {
@@ -711,8 +726,41 @@ function treeSync() {
   const sc = t.scrollHeight > t.clientHeight + 2 ? t : t.parentElement, a = el.getBoundingClientRect(), b = sc.getBoundingClientRect(), top = b.top + (sc === t ? 0 : ($('.ctl') ? $('.ctl').offsetHeight : 0));
   if (a.top < top || a.bottom > b.bottom) sc.scrollTop += a.top - top - (b.bottom - top) / 3;
 }
-function setTab(t) { TT = t; $('#mv').classList.toggle('hide', t); $('#tree').classList.toggle('hide', !t); $('#tabm').classList.toggle('p', !t); $('#tabt').classList.toggle('p', t); $('#tcol').classList.toggle('hide', !t); $('#texp').classList.toggle('hide', !t); if (t) { TSIG = ''; treeSync(); } }
-$('#tabm').onclick = () => setTab(false); $('#tabt').onclick = () => setTab(true);
+let TAB = 'moves';
+function setTab(t) {
+  TAB = t; TT = t === 'tree';
+  $('#mv').classList.toggle('hide', t !== 'moves'); $('#tree').classList.toggle('hide', !TT); $('#stats').classList.toggle('hide', t !== 'progress');
+  $('#tabm').classList.toggle('p', t === 'moves'); $('#tabt').classList.toggle('p', TT); $('#tabp').classList.toggle('p', t === 'progress');
+  $('#tcol').classList.toggle('hide', !TT); $('#texp').classList.toggle('hide', !TT);
+  if (TT) { TSIG = ''; treeSync(); }
+  if (t === 'progress') renderStats();
+}
+$('#tabm').onclick = () => setTab('moves'); $('#tabt').onclick = () => setTab('tree'); $('#tabp').onclick = () => setTab('progress');
+
+/* ---------- progress overview ---------- */
+const pct = (n, all) => all ? Math.round(100 * n / all) : 0;
+function statBar(c) {
+  return '<div class="sbar" title="' + c.known + ' known, ' + c.learning + ' learning, ' + c.due + ' due, ' + c.new + ' new"><i class="k" style="width:' + pct(c.known, c.all) + '%"></i><i class="l" style="width:' + pct(c.learning, c.all) + '%"></i><i class="d" style="width:' + pct(c.due, c.all) + '%"></i></div>';
+}
+let WEAK = [];
+function renderStats() {
+  if (!lines.length) { $('#stats').innerHTML = '<div class="sub">Load a repertoire first.</div>'; return; }
+  const s = progressStats(lines, chapters, edges), t = s.total;
+  WEAK = weakMoves(lines, edges, 10);
+  const small = 'style="padding:3px 12px;min-height:0;font-size:13px"';
+  $('#stats').innerHTML = '<div><b>Your moves:</b> ' + t.known + ' known \u00b7 ' + t.learning + ' learning \u00b7 ' + t.due + ' due \u00b7 ' + t.new + ' new <span class="sub">(of ' + t.all + ')</span></div>' + statBar(t)
+    + '<div class="sub" style="margin:4px 0 10px"><span class="sk"></span> known <span class="sl"></span> learning <span class="sd"></span> due now <span class="sn"></span> new</div>'
+    + s.chapters.map(c => '<div class="srow"><div class="sname">' + esc(c.name) + '<div class="sub">' + c.known + ' known \u00b7 ' + c.learning + ' learning \u00b7 ' + c.due + ' due \u00b7 ' + c.new + ' new</div>' + statBar(c) + '</div><button data-pc="' + c.ci + '" ' + small + '>Practise</button></div>').join('')
+    + '<h4>Weakest moves</h4>' + (WEAK.length ? WEAK.map((w, x) => '<div class="srow"><div class="sname"><b>' + moveLabel(w.l, w.i, w.l.mv[w.i].san) + '</b> \u00b7 wrong ' + w.misses + '\u00d7<div class="sub">after ' + pathText(w.l, w.i - 1) + '</div></div><button data-wk="' + x + '" ' + small + '>Practise</button></div>').join('')
+      : '<div class="sub">No mistakes yet. Moves you get wrong in practice, or in your Lichess games, show up here.</div>');
+}
+function practise() { S.mode = 'practice'; $('#mode').value = 'practice'; save(); applyMode(); }
+$('#stats').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.pc !== undefined) { practise(); $('#chap').value = b.dataset.pc; setPool(+b.dataset.pc); return; }
+  const w = WEAK[+b.dataset.wk]; if (!w) return;
+  practise(); $('#chap').value = '-1'; setPool(-1); setAnchor(w.l, w.i - 1); // the lines through that position
+};
 $('#tcol').onclick = () => { $('#tree').querySelectorAll('.tn').forEach(n => { if (n.querySelector(':scope>.tb')) { n.classList.add('col'); TC.add(n.dataset.r); n.querySelector(':scope>.tr1>.tg').textContent = '+'; } }); };
 $('#texp').onclick = () => { TC.clear(); $('#tree').querySelectorAll('.tn.col').forEach(n => { n.classList.remove('col'); n.querySelector(':scope>.tr1>.tg').textContent = '−'; }); };
 $('#tree').onclick = e => {
@@ -738,7 +786,7 @@ function applyMode() {
   document.body.classList.toggle('practice', on); $('#pr').classList.toggle('hide', !on);
   if (on) {
     if (playing) setPlay(false);
-    if (TT) setTab(false);
+    if (TAB !== 'moves') setTab('moves');
     prScore();
     const panel = $('#player > div:last-child'); // on phones: bring the practice card into view
     if (panel && panel.scrollHeight > panel.clientHeight + 1) panel.scrollTop = 0;
@@ -748,7 +796,7 @@ function applyMode() {
 function prStep() {
   clearTimeout(PR.t); PR.wait = false;
   if (!practicing() || !cur) return;
-  $('#prshow').classList.add('hide');
+  $('#prshow').classList.add('hide'); $('#prall').classList.toggle('hide', !anchor);
   const i = mi + 1;
   if (i > cur.n) {
     prMsg('✓ Line complete' + (cur.bad ? ' (the PGN line stops here)' : '') + '. Next line…');
@@ -794,6 +842,7 @@ $('#prshow').onclick = () => {
   drawArrows('G' + m.from + m.to); prMsg('Play ' + m.san + ' to go on.');
 };
 $('#prskip').onclick = () => { clearTimeout(PR.t); nextLine(); };
+$('#prall').onclick = () => { clearTimeout(PR.t); setPool(baseCi); };
 applyMode();
 
 /* ---------- sync between devices (Firebase; see sync.js) ---------- */
@@ -801,7 +850,7 @@ applyMode();
 function syncRead(k) {
   if (k === 'pgn-w' || k === 'pgn-b') return TX[k[4]] || '';
   if (k === 'state') return { set: { ...S }, opt: { w: OPT.w, b: OPT.b }, rm: { w: RM.w, b: RM.b },
-    lichess: { accs: RV.accs.map(x => x.u), view: RV.view, af: RV.af, reviewed: capReviewed([...REV]) } };
+    lichess: { accs: RV.accs.map(x => x.u), view: RV.view, af: RV.af, reviewed: capReviewed([...REV]), fed: capReviewed([...FED]) } };
   if (k === 'progress') return { seen: [...seen], pos: [...seenPos], edges, resetAt };
 }
 let rebuildDue = false;
@@ -821,6 +870,7 @@ function syncWrite(k, v) {
     RV.games = RV.games.filter(g => lc.has(g.a)); RV.accs = keep;
     Object.assign(RV, { view: L.view === 'all' ? 'all' : 'review', af: L.af || '' });
     (L.reviewed || []).forEach(k => REV.add(k)); // reviewed on any device = reviewed everywhere
+    (L.fed || []).forEach(k => FED.add(k));
     rvStore(); rvRender();
     if (JSON.stringify([OPT.w, OPT.b, RM.w, RM.b]) !== before) rebuildDue = true;
   } else if (k === 'progress') {
