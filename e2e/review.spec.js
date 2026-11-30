@@ -24,6 +24,7 @@ test('link an account, review, quiz, and only see games still to review', async 
   await expect(heads(page)).toHaveText([/You left your repertoire.*\(10\)/, /Opponent left your line early \(5\)/, /You got to the end of a line \(5\)/]);
   await expect(page.locator('#rvout')).toContainText('They played d6, which your repertoire doesn’t cover');
   await expect(page.locator('#rvout')).toContainText('Line finished, then you played Re1');
+  await expect(page.locator('#rvout')).not.toContainText('games checked');
 
   // the quiz marks its games reviewed
   await page.click('#qzgo');
@@ -47,10 +48,8 @@ test('link an account, review, quiz, and only see games still to review', async 
   await expect(heads(page)).toHaveText(['✓ You got to the end of a line (5)']);
   await page.click('#rvmark');
   await expect(page.locator('#rvout')).toContainText('Nothing to review — you’re all caught up.');
-  await page.click('#rvall');
-  await expect(page.locator('#rvv')).toHaveValue('all');
-  await expect(page.locator('#rvout .rvr:not(.done)')).toHaveCount(0);
-  await page.selectOption('#rvv', 'review');
+  await expect(page.locator('#rvout .rvr')).toHaveCount(0);          // no list of older games
+  await expect(page.locator('#rvout button')).toHaveCount(0);       // and no "Show all games"
 
   // a game played later shows up when the app is opened again (after the 5-minute wait)
   games.push({ id: 'new1', t: 5000, moves: MOVES[0] });
@@ -77,7 +76,6 @@ test('several accounts: unknown and duplicate names, filter, remove', async ({ p
   await expect(page.locator('#rvst')).toContainText('Linked BobAlt');
   await expect(page.locator('#rvaccs .acc')).toHaveText([/Bob/, /BobAlt/]);
   await expect(page.locator('#rva')).toBeVisible();
-  await page.selectOption('#rvv', 'all');
   await page.selectOption('#rva', 'bobalt');
   await expect(page.locator('#rvout .rvr .sub')).toHaveText([/· BobAlt ·/]);
   await page.click('#rvaccs button[data-u="BobAlt"]');
@@ -94,7 +92,6 @@ test('older saved review data still works', async ({ page }) => {
   await page.reload();
   await page.click('#rv summary');
   await expect(page.locator('#rvaccs .acc')).toHaveText([/Bob/]);
-  await expect(page.locator('#rvv')).toHaveValue('review');
   await expect(page.locator('#rvout .sub').first()).toContainText('1 game to review');
 });
 

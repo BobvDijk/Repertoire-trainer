@@ -582,12 +582,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* ---------- Lichess game review (one or more accounts) ---------- */
 // accs: [{u, last}] (last = newest game time fetched for that account); games are tagged with
-// their account (g.a, lowercase). REV: keys of games already reviewed. view: 'review' | 'all';
+// their account (g.a, lowercase). REV: keys of games already reviewed (the review only shows the rest);
 // af: account filter ('' = all accounts).
-const RV = { accs: [], games: [], checked: 0, reviewed: [], view: 'review', af: '', res: null, busy: false, ...migrateReview(load('rp-lichess', {})) };
+const RV = { accs: [], games: [], checked: 0, reviewed: [], af: '', res: null, busy: false, ...migrateReview(load('rp-lichess', {})) };
 const REV = new Set(RV.reviewed);
 const FED = new Set(RV.fed || []); // games whose mistakes were already added to practice
-const rvStore = () => store('rp-lichess', { accs: RV.accs, games: RV.games, checked: RV.checked, reviewed: capReviewed([...REV]), fed: capReviewed([...FED]), view: RV.view, af: RV.af });
+const rvStore = () => store('rp-lichess', { accs: RV.accs, games: RV.games, checked: RV.checked, reviewed: capReviewed([...REV]), fed: capReviewed([...FED]), af: RV.af });
 const rvSave = () => { rvStore(); syncDirty('state'); };
 const accName = a => (RV.accs.find(x => x.u.toLowerCase() === a) || { u: a }).u;
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -603,11 +603,11 @@ function rvAccounts() {
   if (!RV.accs.some(x => x.u.toLowerCase() === RV.af)) RV.af = '';
   $('#rva').classList.toggle('hide', RV.accs.length < 2);
   $('#rva').innerHTML = '<option value="">All accounts</option>' + RV.accs.map(x => '<option value="' + esc(x.u.toLowerCase()) + '">' + esc(x.u) + '</option>').join('');
-  $('#rva').value = RV.af; $('#rvv').value = RV.view === 'all' ? 'all' : 'review';
+  $('#rva').value = RV.af;
 }
 function rvRender() {
   rvAccounts();
-  const out = $('#rvout'), cf = $('#rvc').value, all = RV.view === 'all';
+  const out = $('#rvout'), cf = $('#rvc').value;
   if (!RV.accs.length) { out.innerHTML = '<div class="sub">Add your Lichess username to review your games against your repertoire.</div>'; RV.res = null; $('#rvnew').textContent = ''; return; }
   if (!lines.length) { out.innerHTML = '<div class="sub">Load a repertoire to review your games against it.</div>'; RV.res = null; return; }
   // Games with nothing to review (stayed in the repertoire, or never reached it) count as reviewed.
@@ -628,21 +628,21 @@ function rvRender() {
     st.textContent = (st.textContent ? st.textContent + ' ' : '') + fed + (fed > 1 ? ' moves' : ' move') + ' from your games added to practice.';
   }
   $('#rvnew').textContent = issue.size ? ' · ' + issue.size + ' to review' : '';
-  const G = (all ? RV.games : pend.filter(g => issue.has(gameKey(g)))).filter(g => (!cf || g.c === cf) && (!RV.af || g.a === RV.af));
+  // only games still to review (no list of older games)
+  const G = pend.filter(g => issue.has(gameKey(g))).filter(g => (!cf || g.c === cf) && (!RV.af || g.a === RV.af));
   if (!G.length) {
-    out.innerHTML = '<div class="sub">' + (all ? 'No games for this selection.' : 'Nothing to review — you’re all caught up.' + smallBtn('rvall', 'Show all games')) + '</div>';
+    out.innerHTML = '<div class="sub">' + (RV.games.length && (cf || RV.af) && issue.size ? 'Nothing to review for this selection.' : 'Nothing to review — you’re all caught up.') + '</div>';
     RV.res = null; return;
   }
-  const { checked, ok, rows } = summarize(G, repFor); RV.res = rows;
+  const { rows } = summarize(G, repFor); RV.res = rows;
   const who = o => RV.accs.length > 1 ? ' · ' + esc(accName(o.a)) : '';
   const sec = (t, title, f) => {
     const a = rows[t];
-    if (!a.length && !all) return '';
-    return '<h4>' + title + ' (' + a.reduce((n, o) => n + o.n, 0) + ')</h4>' + ((all ? a.slice(0, 12) : a).map((o, i) =>
-      '<div class="rvr' + (o.ids.every(k => REV.has(k)) && all ? ' done' : '') + '" data-t="' + t + '" data-i="' + i + '"><div>' + f(o) + '</div><div class="sub">' + o.txt + ' · ×' + o.n + ' (W' + o.w + ' D' + o.d + ' L' + o.l + ')' + who(o) + ' · <a href="https://lichess.org/' + o.id + '/' + (o.c === 'w' ? 'white' : 'black') + '" target="_blank" rel="noopener">game</a></div></div>').join('') || '<div class="sub">None — nice.</div>');
+    if (!a.length) return '';
+    return '<h4>' + title + ' (' + a.reduce((n, o) => n + o.n, 0) + ')</h4>' + (a.map((o, i) =>
+      '<div class="rvr" data-t="' + t + '" data-i="' + i + '"><div>' + f(o) + '</div><div class="sub">' + o.txt + ' · ×' + o.n + ' (W' + o.w + ' D' + o.d + ' L' + o.l + ')' + who(o) + ' · <a href="https://lichess.org/' + o.id + '/' + (o.c === 'w' ? 'white' : 'black') + '" target="_blank" rel="noopener">game</a></div></div>').join('') || '<div class="sub">None — nice.</div>');
   };
-  out.innerHTML = '<div class="sub">' + (all ? checked + ' of ' + G.length + ' games checked · ' + ok + ' stayed in your repertoire to the end'
-      : G.length + ' game' + (G.length > 1 ? 's' : '') + ' to review' + smallBtn('rvmark', 'Mark all as reviewed')) + '</div>'
+  out.innerHTML = '<div class="sub">' + G.length + ' game' + (G.length > 1 ? 's' : '') + ' to review' + smallBtn('rvmark', 'Mark all as reviewed') + '</div>'
     + sec('dev', '⚠ You left your repertoire' + (rows.dev.length ? smallBtn('qzgo', 'Quiz me', true) : ''), o => 'You played <b>' + o.r.san + '</b> instead of ' + (o.r.exp.join(', ') || '—'))
     + sec('opp', '↪ Opponent left your line early', o => 'They played <b>' + o.r.san + '</b>, which your repertoire doesn’t cover')
     + sec('end', '✓ You got to the end of a line', o => 'Line finished, then ' + (o.r.mine ? 'you' : 'they') + ' played <b>' + o.r.san + '</b>');
@@ -706,13 +706,11 @@ $('#rvaccs').onclick = e => {
   Object.assign(RV, removeAccount(RV, u)); rvSave(); rvRender();
   $('#rvst').textContent = 'Removed ' + u + ' and its games.';
 };
-$('#rvv').onchange = e => { RV.view = e.target.value; rvSave(); rvRender(); };
 $('#rv').addEventListener('toggle', () => { if ($('#rv').open) { rvRender(); rvFetch(true); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rvFetch(true); });
 $('#rvout').onclick = e => {
   if (e.target.closest('a')) return;
   if (e.target.closest('#rvmark')) { if (RV.res) markReviewed(['dev', 'opp', 'end'].flatMap(t => RV.res[t].flatMap(o => o.ids))); rvRender(); return; }
-  if (e.target.closest('#rvall')) { RV.view = 'all'; rvSave(); rvRender(); return; }
   if (e.target.closest('#qzgo')) { if (RV.res && RV.res.dev.length) qzStart(RV.res.dev, 0); return; }
   const r = e.target.closest('.rvr'); if (!r || !RV.res) return;
   const o = RV.res[r.dataset.t][+r.dataset.i]; if (!o) return;
@@ -953,7 +951,7 @@ applyMode();
 function syncRead(k) {
   if (k === 'pgn-w' || k === 'pgn-b') return TX[k[4]] || '';
   if (k === 'state') return { set: { ...S }, opt: { w: OPT.w, b: OPT.b }, rm: { w: RM.w, b: RM.b }, add: { w: ADD.w, b: ADD.b },
-    lichess: { accs: RV.accs.map(x => x.u), view: RV.view, af: RV.af, reviewed: capReviewed([...REV]), fed: capReviewed([...FED]) } };
+    lichess: { accs: RV.accs.map(x => x.u), af: RV.af, reviewed: capReviewed([...REV]), fed: capReviewed([...FED]) } };
   if (k === 'progress') return { seen: [...seen], pos: [...seenPos], edges, resetAt, evals: EV };
 }
 let rebuildDue = false;
@@ -972,7 +970,7 @@ function syncWrite(k, v) {
     const keep = names.map(u => RV.accs.find(x => x.u.toLowerCase() === u.toLowerCase()) || { u, last: 0 });
     const lc = new Set(names.map(u => u.toLowerCase()));
     RV.games = RV.games.filter(g => lc.has(g.a)); RV.accs = keep;
-    Object.assign(RV, { view: L.view === 'all' ? 'all' : 'review', af: L.af || '' });
+    Object.assign(RV, { af: L.af || '' });
     (L.reviewed || []).forEach(k => REV.add(k)); // reviewed on any device = reviewed everywhere
     (L.fed || []).forEach(k => FED.add(k));
     rvStore(); rvRender();
