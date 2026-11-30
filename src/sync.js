@@ -5,7 +5,7 @@
 // Documents (key -> value):
 //   pgn-w, pgn-b  the stored White / Black PGN text            -> newest change wins
 //   state         settings, import options, removed moves, Lichess accounts -> newest change wins
-//   progress      seen lines, seen positions, Smart review data -> merged
+//   progress      seen lines, seen positions, Smart review data, saved evaluations -> merged
 // On the server each document is {t: changed-at ms, by: device id, json: JSON of the value}.
 
 export const SYNC_KEYS = ['pgn-w', 'pgn-b', 'state', 'progress'];
@@ -21,23 +21,32 @@ const json = v => JSON.stringify(v);
 export function mergeProgress(a, b) {
   const A = { seen: [], pos: [], edges: {}, resetAt: 0, ...(a || {}) };
   const B = { seen: [], pos: [], edges: {}, resetAt: 0, ...(b || {}) };
+  const evals = mergeEvals(A.evals, B.evals); // saved engine evaluations aren't progress: never reset
   if (A.resetAt !== B.resetAt) {
     const w = A.resetAt > B.resetAt ? A : B;
-    return { seen: [...new Set(w.seen)].sort(), pos: [...new Set(w.pos)].sort(), edges: { ...w.edges }, resetAt: w.resetAt };
+    return { seen: [...new Set(w.seen)].sort(), pos: [...new Set(w.pos)].sort(), edges: { ...w.edges }, resetAt: w.resetAt, evals };
   }
   const edges = { ...A.edges };
   for (const [k, e] of Object.entries(B.edges)) if (!edges[k] || e[1] > edges[k][1]) edges[k] = e;
   return {
     seen: [...new Set([...A.seen, ...B.seen])].sort(),
     pos: [...new Set([...A.pos, ...B.pos])].sort(),
-    edges, resetAt: A.resetAt,
+    edges, resetAt: A.resetAt, evals,
   };
 }
 
+/** Saved evaluations {posKey: {k, v, d, pv}} from two devices: per position the deeper one wins. */
+export function mergeEvals(a, b) {
+  const out = { ...(a || {}) };
+  for (const [k, e] of Object.entries(b || {})) if (!out[k] || e.d > out[k].d) out[k] = e;
+  return out;
+}
+
 /** Same progress? (order of sets and keys doesn't matter) */
+const sorted = o => Object.keys(o || {}).sort().map(k => [k, o[k]]);
 const canon = p => {
   const m = mergeProgress(p, p);
-  return json([m.seen, m.pos, Object.keys(m.edges).sort().map(k => [k, m.edges[k]]), m.resetAt]);
+  return json([m.seen, m.pos, sorted(m.edges), m.resetAt, sorted(m.evals)]);
 };
 export const sameProgress = (a, b) => canon(a) === canon(b);
 
