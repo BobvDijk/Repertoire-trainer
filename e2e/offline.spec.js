@@ -16,3 +16,11 @@ test('the installable app manifest and icons are served', async ({ request }) =>
   expect(m.display).toBe('standalone');
   for (const i of m.icons) expect((await request.get('/' + i.src)).ok(), i.src).toBe(true);
 });
+
+test('the Repertoires screen shows which app version is running', async ({ page }) => {
+  await loadSample(page);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.click('#load2');
+  await expect(page.locator('#appver')).toHaveText(/^App version v\d+/);
+});
