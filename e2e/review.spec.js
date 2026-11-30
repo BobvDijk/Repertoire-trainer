@@ -17,7 +17,7 @@ test('link an account, review, quiz, and only see games still to review', async 
   await expect(page.locator('#rvu')).toBeVisible();
   await expect(page.locator('#rvfilt')).toBeHidden();
   await link(page, 'Bob');
-  await expect(page.locator('#rvst')).toHaveText('Linked Bob · 20 games fetched.');
+  await expect(page.locator('#rvst')).toHaveText('Linked Bob · 20 games fetched. 2 moves from your games added to practice.');
   expect(calls[0]).toContain('max=20');
   await expect(page.locator('#rvu')).toBeHidden();                 // the username box is only for linking
   await expect(page.locator('#rvplus')).toBeVisible();

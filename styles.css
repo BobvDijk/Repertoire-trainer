@@ -149,3 +149,13 @@ body.practice #cm,body.practice #tabs,body.practice #tree,body.practice #ex,body
 /* moves reached by following a transposition */
 .moves span.tp{font-style:italic}
 .moves b.tpm{color:var(--ac);margin-left:6px}
+/* progress overview */
+.sbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#d9d6cc;margin:4px 0}
+.sbar i{display:block;height:100%}
+.sbar .k,.sk{background:var(--ac)}.sbar .l,.sl{background:#9fcfa9}.sbar .d,.sd{background:#e0a030}.sn{background:#d9d6cc}
+.sk,.sl,.sd,.sn{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}
+.srow{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--bd)}
+.sname{flex:1;min-width:0}
+#stats h4{margin:14px 0 4px}
+body.practice #stats,body.quizq #stats,body.glance #stats{display:none}
+@media(max-width:760px){#player>div:last-child>#stats{order:4}#stats{max-height:none;overflow:visible}}
