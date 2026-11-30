@@ -2,7 +2,7 @@
 import { Chess } from '../vendor/chess.mjs';
 import { buildLines, renumber, writePgn } from './pgn.js';
 import { posKey, prepare, posKeys, edgeKeys, pathText, isWhitePly, plyNumber,
-  buildRepIndex, lineThrough, buildGraph, spanTree, removeMoves, moveLabel } from './position.js';
+  buildRepIndex, lineThrough, buildGraph, spanTree, removeMoves, moveLabel, followTranspositions } from './position.js';
 import { linePriority, smartStartIndex, recordReview, recordMistake, smartOrder, poolEdgeKeys, dueSummary } from './smart.js';
 import { lichessGamesUrl, parseLichessGames, mergeGames, summarize, shouldAutoCheck, migrateReview, addAccount,
   removeAccount, gameKey, toReview, capReviewed, fetchMax, FIRST_FETCH } from './review.js';
@@ -125,8 +125,9 @@ function drawBoard(fen, mv, anim) {
 function drawMoves(upTo = cur.n) {
   let h = '', num = cur.num;
   for (let i = 1; i <= Math.min(upTo, cur.n); i++) {
-    if (isWhitePly(cur, i)) h += `<b>${num}.</b>`; else { if (i === 1) h += `<b>${num}…</b>`; num++; }
-    h += `<span data-i="${i}">${cur.mv[i].san}</span>`;
+    if (i === cur.tp + 1) h += '<b class="tpm" title="Transposition: continues as in another line">\u21aa</b>';
+    if (isWhitePly(cur, i)) h += `<b>${num}.</b>`; else { if (i === 1 || i === cur.tp + 1) h += `<b>${num}…</b>`; num++; }
+    h += `<span data-i="${i}"${i > cur.tp ? ' class="tp"' : ''}>${cur.mv[i].san}</span>`;
   }
   $('#mv').innerHTML = h || (cur.n ? '' : '<span class="sub">No playable moves in this line.</span>');
 }
@@ -140,7 +141,7 @@ function show(a) {
   $('#mv').querySelectorAll('span').forEach(s => s.classList.toggle('on', +s.dataset.i === mi));
   const on = $('#mv span.on');
   if (on) { const box = $('#mv'); const t = on.offsetTop - box.offsetTop; if (t < box.scrollTop || t > box.scrollTop + box.clientHeight - 40) box.scrollTop = t - 60; }
-  $('#cm').textContent = cur.cm[mi] || '';
+  $('#cm').textContent = (mi === cur.tp + 1 ? '\u21aa Transposition: continues as in another line. ' : '') + (cur.cm[mi] || '');
   $('#rmmv').disabled = mi < 1; if (rmArm) { rmArm = null; $('#rmmv').textContent = '\ud83d\uddd1 Remove move'; }
   $('#big').textContent = mi > 0 ? plyNumber(cur, mi) + (isWhitePly(cur, mi) ? '. ' : '… ') + cur.mv[mi].san : 'Start';
   if (mi === cur.n && cur.n > 0 && !seen.has(cur.id)) { seen.add(cur.id); saveSeen(); }
@@ -223,6 +224,7 @@ function buildAll() {
     if (!TX[sd]) return;
     const r = buildLines(TX[sd], sd, chapters.length, OPT[sd]);
     if (RM[sd].length) r.lines = removeMoves(r.lines, new Set(RM[sd].map(x => x.k))).lines;
+    followTranspositions(r.lines); // lines that stop where another move order goes on, go on too
     chapters.push(...r.chapters); lines.push(...r.lines); counts[x] = r.lines.length; SKIP[sd] = r.skipped;
   });
   renumber(lines, chapters);

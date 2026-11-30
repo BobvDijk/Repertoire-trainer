@@ -1,6 +1,6 @@
 // Position graph: stable position keys, line preparation (SAN -> moves/FENs),
 // and the per-colour repertoire index used by game review and the quiz.
-import { Chess } from '../vendor/chess.mjs';
+import { Chess, validateFen } from '../vendor/chess.mjs';
 
 /** djb2 string hash, base-36. Used for line ids and position keys. */
 export const hid = s => {
@@ -28,8 +28,7 @@ const PLAYED = new Map();
  * matches exactly one legal move is played.
  */
 export function playSan(ch, san) {
-  const m = ch.move(san, { sloppy: true });
-  if (m) return m;
+  try { return ch.move(san); } catch (e) { /* not legal as written: try the looser match below */ }
   const x = san.replace(/[+#]+$/, '').match(/^([NBRQK])?([a-h])?([1-8])?x?([a-h][1-8])(?:=?([NBRQ]))?$/);
   if (!x) return null;
   const [, pc = 'P', ff, fr, to, pr] = x;
@@ -46,7 +45,7 @@ export function prepare(L) {
   if (L.pos) return L;
   let ch = new Chess();
   // An invalid [FEN] header would leave chess.js with an empty board: use the start position instead.
-  if (L.fen && ch.validate_fen(L.fen).valid) ch = new Chess(L.fen);
+  if (L.fen && validateFen(L.fen).ok) ch = new Chess(L.fen);
   const f0 = ch.fen();
   L.pos = [f0]; L.mv = [null]; L.black = ch.turn() === 'b';
   L.num = parseInt(f0.split(' ')[5]) || 1; L.bad = false; L.badAt = null;
@@ -131,7 +130,8 @@ export function analyzeGame(R, g) {
   const ch = new Chess(), mv = g.m.split(' ');
   let key = posKey(ch.fen());
   for (let i = 0; i < mv.length; i++) {
-    const exp = R.moves.get(key), fb = ch.fen(), m = ch.move(mv[i], { sloppy: true });
+    const exp = R.moves.get(key), fb = ch.fen();
+    let m = null; try { m = ch.move(mv[i]); } catch (e) { /* illegal move in the game data */ }
     if (!m) return null;
     if (exp && exp.has(stripCheck(m.san))) { key = posKey(ch.fen()); continue; }
     const mine = (i % 2 === 0) === (g.c === 'w');
@@ -221,4 +221,46 @@ export function removeMoves(lines, removed) {
       seen.add(k); delete l.cut; return true;
     }),
   };
+}
+
+/**
+ * Follow transpositions. Repertoire tools such as Chess Tempo end a PGN branch where it reaches a
+ * position that another branch already covers (e.g. 1.d4 e6 2.Bf4 d5 stops because 1.d4 d5 2.Bf4 e6
+ * continues). For every line whose last position goes on elsewhere, append that continuation
+ * (first known move at each step, i.e. the main line of the first line through the position)
+ * until it really ends. The line keeps its id; L.tp = number of its own moves (the rest came from
+ * a transposition). Lines that stop at an unreadable move are left alone. Mutates and returns lines.
+ */
+export function followTranspositions(lines) {
+  const next = new Map(); // posKey -> first {l, i} that plays on from it
+  for (const l of lines) {
+    prepare(l);
+    const K = posKeys(l);
+    for (let i = 0; i < l.n; i++) if (!next.has(K[i])) next.set(K[i], { l, i });
+  }
+  for (const l of lines) {
+    if (l.bad || !l.n || l.tp !== undefined) continue;
+    const own = posKeys(l), seen = new Set(own), add = [];
+    let K = own[l.n];
+    while (next.has(K)) {
+      const { l: s, i } = next.get(K);
+      add.push({ san: s.mv[i + 1].san, cm: s.cm[i + 1] || '', ar: s.ar[i + 1] || '', fen: s.pos[i + 1], m: s.mv[i + 1] });
+      K = posKeys(s)[i + 1];
+      if (seen.has(K)) break; // never loop
+      seen.add(K);
+    }
+    if (!add.length) continue;
+    // the positions are already known from the lines the moves come from: no need to replay them
+    const n = l.n;
+    Object.assign(l, {
+      tp: n, n: n + add.length,
+      sans: [...l.sans.slice(0, n), ...add.map(a => a.san)],
+      cm: [...l.cm.slice(0, n + 1), ...add.map(a => a.cm)],
+      ar: [...l.ar.slice(0, n + 1), ...add.map(a => a.ar)],
+      pos: [...l.pos.slice(0, n + 1), ...add.map(a => a.fen)],
+      mv: [...l.mv.slice(0, n + 1), ...add.map(a => a.m)],
+    });
+    delete l.pk; delete l.ek;
+  }
+  return lines;
 }

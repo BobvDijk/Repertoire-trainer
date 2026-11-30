@@ -43,6 +43,6 @@ export function resultText(o, good, tries) {
 /** Arrow annotation ("Ge2e4,...") showing the repertoire answer(s). */
 export function answerArrows(o) {
   const ch = new Chess(o.r.fen), ar = [];
-  for (const x of o.r.exp) { const m = ch.move(x, { sloppy: true }); if (m) { ar.push('G' + m.from + m.to); ch.undo(); } }
+  for (const x of o.r.exp) { try { const m = ch.move(x); ar.push('G' + m.from + m.to); ch.undo(); } catch (e) { /* not playable here */ } }
   return ar.join(',');
 }
