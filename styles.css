@@ -164,3 +164,7 @@ body.practice #stats,body.quizq #stats,body.glance #stats{display:none}
 /* on phones it stays pinned under the (pinned) controls, wherever the panel is scrolled */
 @media(max-width:760px){#player>div:last-child>#note{order:1;margin:0;position:sticky;top:var(--ctlh,52px);z-index:4;box-shadow:0 2px 6px rgba(0,0,0,.12)}}
 body.practice #note,body.quizq #note{display:none}
+/* a link that looks like a button (↗ Lichess) */
+a.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;text-decoration:none}
+a.btn:hover{border-color:var(--ac)}
+@media(max-width:760px){a.btn{min-height:44px;font-size:16px}}

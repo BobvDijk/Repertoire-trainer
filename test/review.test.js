@@ -126,3 +126,10 @@ test('newestGame', () => {
   assert.equal(newestGame([]), 0);
   assert.equal(newestGame([{ t: 3 }, { t: 7 }, { t: 5 }]), 7);
 });
+
+test('lichessAnalysisUrl opens the position, turned to your side', async () => {
+  const { lichessAnalysisUrl } = await import('../src/review.js');
+  assert.equal(lichessAnalysisUrl('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', 'b'),
+    'https://lichess.org/analysis/rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR_b_KQkq_-_0_1?color=black');
+  assert.match(lichessAnalysisUrl('8/8/8/8/8/8/8/K6k w - - 0 1', 'w'), /_w_-_-_0_1\?color=white$/);
+});

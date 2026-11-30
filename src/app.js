@@ -5,7 +5,7 @@ import { posKey, prepare, posKeys, edgeKeys, pathText, isWhitePly, plyNumber,
   buildRepIndex, lineThrough, buildGraph, spanTree, removeMoves, moveLabel, followTranspositions } from './position.js';
 import { linePriority, smartStartIndex, recordReview, recordMistake, recordGameMistake, smartOrder, poolEdgeKeys, dueSummary } from './smart.js';
 import { progressStats, weakMoves, repertoireMoveKeys } from './stats.js';
-import { lichessGamesUrl, parseLichessGames, mergeGames, summarize, shouldAutoCheck, migrateReview, addAccount,
+import { lichessGamesUrl, lichessAnalysisUrl, parseLichessGames, mergeGames, summarize, shouldAutoCheck, migrateReview, addAccount,
   removeAccount, gameKey, toReview, capReviewed, fetchMax, FIRST_FETCH } from './review.js';
 import * as Q from './quiz.js';
 import { unlockAudio, thump, speak } from './effects.js';
@@ -145,6 +145,7 @@ function show(a) {
   const on = $('#mv span.on');
   if (on) { const box = $('#mv'); const t = on.offsetTop - box.offsetTop; if (t < box.scrollTop || t > box.scrollTop + box.clientHeight - 40) box.scrollTop = t - 60; }
   $('#cm').textContent = (mi === cur.tp + 1 ? '\u21aa Transposition: continues as in another line. ' : '') + (cur.cm[mi] || '');
+  $('#lichess').href = lichessAnalysisUrl(cur.pos[mi], cur.side); // the position on the board
   $('#rmmv').disabled = mi < 1; if (rmArm) { rmArm = null; $('#rmmv').textContent = '\ud83d\uddd1 Remove move'; }
   $('#big').textContent = mi > 0 ? plyNumber(cur, mi) + (isWhitePly(cur, mi) ? '. ' : '… ') + cur.mv[mi].san : 'Start';
   if (mi === cur.n && cur.n > 0 && !seen.has(cur.id)) { seen.add(cur.id); saveSeen(); }

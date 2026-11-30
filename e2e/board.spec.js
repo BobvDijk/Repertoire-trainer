@@ -87,3 +87,15 @@ test('⚓ keeps to the lines from a position until ✕ All lines', async ({ page
   await expect(page.locator('#lsub')).toContainText('/4 in queue');
   await expect(page.locator('#exoff')).toBeHidden();
 });
+
+test('↗ Lichess opens the position on the board in the Lichess analysis board', async ({ page }) => {
+  await loadSample(page);
+  const link = page.locator('#lichess');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await page.click('#exroot');
+  await expect(link).toHaveAttribute('href', 'https://lichess.org/analysis/rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR_w_KQkq_-_0_1?color=white');
+  await tapMove(page, 'e2', 'e4');
+  await expect(link).toHaveAttribute('href', /^https:\/\/lichess\.org\/analysis\/rnbqkbnr\/pppppppp\/8\/8\/4P3\/8\/PPPP1PPP\/RNBQKBNR_b_KQkq_-_0_1\?color=white$/);
+  await page.selectOption('#mode', 'practice');                    // hidden while practising
+  await expect(link).toBeHidden();
+});
