@@ -176,10 +176,13 @@ function evaluate(fresh) {
   const L = cur, at = mi, fen = L.pos[at], key = posKeys(L)[at], here = () => cur === L && mi === at;
   const over = gameOverText(fen);
   if (over) { note('<b>' + over + '</b>'); return; }
+  const btn = (id, t) => ' <button id="' + id + '" style="padding:3px 10px;min-height:0;font-size:13px">' + t + '</button>';
   const put = (i, how) => {
     if (!here() || !i) return;
-    const s = forSide(i, fen, L.side);
-    note('Stockfish: <b>' + scoreText(s) + '</b> for you · ' + pvSan(fen, i.pv) + ' <span class="sub">(depth ' + i.depth + (how ? ', ' + how : '') + ')</span>');
+    const s = forSide(i, fen, L.side), done = how !== 'thinking…';
+    note('Stockfish: <b>' + scoreText(s) + '</b> for you · ' + pvSan(fen, i.pv) + ' <span class="sub">(depth ' + i.depth + (how ? ', ' + how : '') + ')</span>'
+      + (how === 'saved' ? btn('evre', '↻ Recalculate') : '')
+      + (done && !S.eng ? btn('evauto', 'Evaluate line ends automatically') : ''));
   };
   const e = EV[key];
   if (e && !fresh) { put({ kind: e.k, value: e.v, depth: e.d, pv: e.pv }, 'saved'); return; }
@@ -191,7 +194,8 @@ function evaluate(fresh) {
     })
     .catch(e => { if (here()) note('Stockfish could not run: ' + e.message + '.'); });
 }
-$('#evgo').onclick = () => { if (cur && !practicing()) evaluate(true); };
+// ⚖ Evaluate: the saved evaluation if there is one (with ↻ Recalculate), else calculate
+$('#evgo').onclick = () => { if (cur && !practicing()) evaluate(false); };
 
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
 function mkOrder() {
@@ -366,6 +370,8 @@ $('#note').onclick = e => {
   if (e.target.closest('#appreload')) location.reload();
   else if (e.target.closest('#addmv')) addMove();
   else if (e.target.closest('#addundo')) undoAdd();
+  else if (e.target.closest('#evre')) evaluate(true);
+  else if (e.target.closest('#evauto')) { S.eng = true; $('#eng').checked = true; save(); evaluate(false); }
 };
 function undoAdd() {
   if (!LASTADD) return;

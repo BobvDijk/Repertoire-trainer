@@ -29,6 +29,12 @@ test('Evaluate any position; checkmate needs no engine; nothing while practising
   await expect(note(page)).toBeHidden();
   await page.click('#evgo');
   await expect(note(page)).toContainText(/Stockfish: [+−]?\d+\.\d for you · 2\./, { timeout: 30_000 });
+  // with the setting off, the result offers to evaluate line ends automatically
+  await expect(page.locator('#evauto')).toHaveText('Evaluate line ends automatically', { timeout: 30_000 });
+  await page.click('#evauto');
+  await expect(page.locator('#eng')).toBeChecked();
+  await expect(page.locator('#evauto')).toHaveCount(0);
+  await page.uncheck('#eng');
   await page.click('#mv span:last-child');                          // the mate itself
   await page.click('#evgo');
   await expect(note(page)).toHaveText('Checkmate');
@@ -38,7 +44,7 @@ test('Evaluate any position; checkmate needs no engine; nothing while practising
   await expect(note(page)).toBeHidden();
 });
 
-test('an evaluation is saved: shown at once next time, also after a reload; Evaluate calculates again', async ({ page }) => {
+test('an evaluation is saved: shown at once next time, after a reload, and by Evaluate; Recalculate calculates again', async ({ page }) => {
   test.setTimeout(60_000);
   await loadPgn(page, MATE_IN_1);
   await page.check('#eng');
@@ -47,11 +53,13 @@ test('an evaluation is saved: shown at once next time, also after a reload; Eval
   await expect(note(page)).not.toContainText('saved');
   await page.click('#mv span[data-i="1"]');
   await toEnd(page);
-  await expect(note(page)).toContainText(/Stockfish: #1 for you .*\(depth \d+, saved\)$/, { timeout: 1000 });
+  await expect(note(page)).toContainText(/Stockfish: #1 for you .*\(depth \d+, saved\) ↻ Recalculate$/, { timeout: 1000 });
   await page.reload();
   await toEnd(page);
   await expect(note(page)).toContainText('saved', { timeout: 1000 });
-  await page.click('#evgo');                                        // fresh look
+  await page.click('#evgo');                                        // Evaluate shows the saved one…
+  await expect(note(page)).toContainText('saved', { timeout: 1000 });
+  await page.click('#evre');                                        // …and ↻ Recalculate takes a fresh look
   await expect(note(page)).toContainText(/\(depth \d+\)$/, { timeout: 30_000 });
 });
 
