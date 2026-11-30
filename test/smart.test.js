@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildLines } from '../src/pgn.js';
 import { edgeKeys, prepare } from '../src/position.js';
-import { INTERVALS, dueness, linePriority, smartStartIndex, recordReview, smartOrder, poolEdgeKeys, dueSummary } from '../src/smart.js';
+import { INTERVALS, dueness, linePriority, smartStartIndex, recordReview, recordMistake, smartOrder, poolEdgeKeys, dueSummary } from '../src/smart.js';
 
 const H = 36e5, NOW = 1_700_000_000_000;
 const lines = buildLines('1. e4 e5 2. Nf3 Nc6 (2... d6) *', 'w').lines.map(prepare);
@@ -60,4 +60,14 @@ test('shared moves count once in the due summary', () => {
   const e = {};
   recordReview(e, keys[0], NOW);
   assert.deepEqual(dueSummary(keys, e, NOW + H), { due: 4, total: 5 });
+});
+
+test('a mistake starts the move over: due again after 4 hours', () => {
+  const e = {};
+  for (let i = 0; i < 5; i++) recordReview(e, 'k', NOW);       // well learned: next due in 16 days
+  assert.ok(dueness(e, 'k', NOW + 5 * 24 * H) < 1);
+  recordMistake(e, 'k', NOW);
+  assert.deepEqual(e.k, [1, NOW]);
+  assert.ok(dueness(e, 'k', NOW + 3 * H) < 1);
+  assert.ok(dueness(e, 'k', NOW + 4 * H) >= 1);
 });
