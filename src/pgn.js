@@ -142,7 +142,8 @@ export function linesToTree(ls) {
   const root = { ch: [], c: ls[0].cm[0] || '', a: ls[0].ar[0] || '' };
   for (const l of ls) {
     let n = root;
-    l.sans.forEach((san, i) => {
+    // only the line's own moves: moves added by following a transposition are in the PGN elsewhere
+    l.sans.slice(0, l.tp ?? l.sans.length).forEach((san, i) => {
       let c = n.ch.find(x => x.san === san);
       if (!c) n.ch.push(c = { san, ch: [], c: l.cm[i + 1] || '', a: l.ar[i + 1] || '' });
       n = c;

@@ -146,3 +146,6 @@ svg.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;will-change
 /* practice: nothing that gives the next move away, no autoplay */
 body.practice #cm,body.practice #tabs,body.practice #tree,body.practice #ex,body.practice #pp,body.practice #sb,body.practice #sf{display:none}
 @media(max-width:760px){#player>div:last-child>#pr{order:0}}
+/* moves reached by following a transposition */
+.moves span.tp{font-style:italic}
+.moves b.tpm{color:var(--ac);margin-left:6px}

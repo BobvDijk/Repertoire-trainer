@@ -31,7 +31,7 @@ src/sync-firebase.js  Firebase Auth + Firestore glue, loaded only when sync is u
 src/firebase-config.js  your Firebase project settings (null = no sync)
 vendor/firebase/      Firebase JS SDK 10.14.1 (Apache-2.0), served from this site
 firestore.rules       security rules: each user can only read/write their own data
-vendor/chess.mjs      chess.js 0.10.3 (BSD-2) with an ES-module export appended
+vendor/chess.mjs      chess.js 1.4.0 (BSD-2), its ES-module build
 sw.js, manifest.webmanifest, icons/   offline / install support
 test/                 node:test unit tests
 e2e/                  Playwright browser tests
