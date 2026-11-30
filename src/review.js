@@ -2,6 +2,10 @@
 // points where games left the repertoire.
 import { analyzeGame } from './position.js';
 
+/** Lichess analysis board for a position (FEN), turned to `side` ('w' | 'b'). No account needed. */
+export const lichessAnalysisUrl = (fen, side) =>
+  'https://lichess.org/analysis/' + fen.trim().replace(/ +/g, '_') + '?color=' + (side === 'b' ? 'black' : 'white');
+
 export function lichessGamesUrl(user, max, since = 0) {
   return 'https://lichess.org/api/games/user/' + encodeURIComponent(user) +
     '?moves=true&tags=false&clocks=false&evals=false&opening=false&max=' + max +
