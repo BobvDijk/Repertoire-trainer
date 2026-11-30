@@ -20,7 +20,7 @@ const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSO
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full or blocked */ } };
 // Tells the sync engine (when signed in) that a synced document changed on this device.
 let syncDirty = () => {};
-const S = { spd: 2, pau: 3, shuf: false, loop: true, stay: false, skip: true, mode: 'full', snd: false, say: false, ...load('rp-set', {}) };
+const S = { spd: 0.8, pau: 1, shuf: false, loop: true, stay: false, skip: true, mode: 'full', snd: false, say: false, ...load('rp-set', {}) };
 const save = () => { store('rp-set', S); syncDirty('state'); };
 // Smart review and Practice both pick lines by what's due
 const spaced = () => S.mode === 'smart' || S.mode === 'practice';
@@ -184,7 +184,8 @@ function tick() {
   timer = setTimeout(() => {
     if (end) { if (!nextLine(true)) { setPlay(false); return; } } else { mi++; show(true); }
     tick();
-  }, end ? S.pau * 1000 : (mi === 0 ? 900 : S.spd * 1000));
+    // the last move stays up as long as any other move; the pause between lines comes on top
+  }, end ? (S.spd + S.pau) * 1000 : (mi === 0 ? 900 : S.spd * 1000));
 }
 async function setPlay(v) {
   playing = v; if (v) unlockAudio(); $('#pp').innerHTML = v ? PAUSE : PLAY;
@@ -472,7 +473,7 @@ function bind(id, key, fmt) {
   el.oninput = () => { S[key] = +el.value; u(); save(); };
   uiSync.push(() => { el.value = S[key]; u(); });
 }
-bind('spd', 'spd', v => (Math.round(v * 10) / 10) + 's'); bind('pau', 'pau', v => v + 's');
+bind('spd', 'spd', v => (Math.round(v * 100) / 100) + 's'); bind('pau', 'pau', v => (Math.round(v * 10) / 10) + 's');
 $('#mode').value = S.mode; uiSync.push(() => { $('#mode').value = S.mode; applyMode(); }); $('#mode').onchange = e => { S.mode = e.target.value; save(); applyMode(); if (pool.length) { mkOrder(); oi = 0; loadLine(); } };
 let rt;
 $('#rst').onclick = e => {
