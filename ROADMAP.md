@@ -49,12 +49,12 @@ Each milestone ships as one or more pull requests.
 - [x] Which endgames each of your openings tends to lead to (from your games).
 
 ## M5 · Coach
-- [ ] **Training time per weekday** (e.g. Mon 20 min, Tue 0, … Sun 60).
-- [ ] A **suggested breakdown** of that time over Repertoire · Game mistakes · Middlegame · Endgame ·
+- [x] **Training time per weekday** (e.g. Mon 20 min, Tue 0, … Sun 60).
+- [x] A **suggested breakdown** of that time over Repertoire · Game mistakes · Middlegame · Endgame ·
       Model games, from your data (what's due, where you lose points), each with a short reason.
-- [ ] **Change it yourself** (minutes or %); the rest adjusts, your changes stay, and
+- [x] **Change it yourself** (minutes or %); the rest adjusts, your changes stay, and
       "Reset to suggested" brings the suggestion back.
-- [ ] **Today's homework** from that plan, sized by how long things take you; streak and week progress.
+- [x] **Today's homework** from that plan, sized by how long things take (typical times for now); streak and week progress.
 - [ ] Weekly report: what you did, what improved, weak spots, next week's suggestion.
 - [ ] Goals, e.g. "know my Black repertoire by March".
 

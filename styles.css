@@ -239,3 +239,12 @@ body.puzzle #pr,body.puzzle #pl,body.puzzle #nl,body.puzzle #fl,body.puzzle #tra
 .egt{padding:3px 0}
 .egt summary{cursor:pointer}
 .egg{cursor:pointer;font-size:14px}
+/* Plan: homework and the time split */
+.hwbar{display:inline-block;vertical-align:middle;width:70px;height:6px;margin:0 6px;background:var(--bd);border-radius:3px;overflow:hidden}
+.hwbar.wide{display:block;width:100%;margin:4px 0}
+.hwbar i{display:block;height:100%;background:var(--ac)}
+.mixr{padding:6px 0;border-top:1px solid var(--bd)}
+.mixp{width:58px;padding:3px 6px;font:inherit;text-align:right}
+#plan .ttrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:420px}
+#plan .ttrow label{display:flex;flex-direction:column;align-items:center;font-size:12px;gap:2px;width:auto;margin:0}
+#plan .ttd{width:100%;box-sizing:border-box;padding:4px 2px;font:inherit;text-align:center;min-height:0}

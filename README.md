@@ -32,6 +32,10 @@ Data is stored on the device (localStorage). The app only goes online for the op
 - **Endgame drills** (Train): win a won position or hold a drawn one against the Lichess tablebase's
   perfect defence: essential endgames (mates, king and pawn, Lucena, Philidor) and small endgames
   from your own games.
+- **Plan** (coach): your training time per weekday; a suggested split over repertoire, game mistakes,
+  middlegames and endgames from what's due and where you lose points (change any share, the rest
+  adjusts; reset to the suggestion); today's homework from it, with what you've done, your streak
+  and the week so far.
 - **Puzzles from your games** (Train): the position before each of your mistakes and blunders; find a
   better move. The engine's move counts, and so does another move Stockfish finds about as good.
   Puzzles are reviewed on the same schedule as your repertoire moves. (Your games stay on the device
@@ -72,6 +76,7 @@ src/ui/               UI modules (page wiring), one per feature:
   notes.js              your notes and plans per position, and reviewing them in Train
   playout.js            playing a position out against Stockfish
   drills.js             Train: endgame drills against the tablebase
+  coach.js              Plan: time per weekday, the split, today's homework, streak
 src/pgn.js            PGN parsing -> chapters and lines
 src/position.js       position keys, line preparation, repertoire index, game analysis, tree graph
 src/cards.js          cards: everything you train, one spaced-repetition schedule
@@ -93,6 +98,7 @@ src/structure.js      pawn structures and where your lines end
 src/notes.js          notes per position: merging between devices, plan cards
 src/endgames.js       endgame types by material, the endgames in your games, essential endgames
 src/tablebase.js      Lichess tablebase answers: results, judging a move, the best defence
+src/coach.js          the suggested split, your changes to it, homework, what you did today
 firestore.rules       security rules: each user can only read/write their own data
 vendor/chess.mjs      chess.js 1.4.0 (BSD-2), its ES-module build
 sw.js, manifest.webmanifest, icons/   offline / install support

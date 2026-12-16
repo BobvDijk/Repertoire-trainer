@@ -19,8 +19,8 @@ test('sections: Repertoire, Games, Train and Plan each show their own cards next
 
   await page.click('#secp');
   await expect(page.locator('#plan')).toContainText('Today');
-  await expect(page.locator('#plan .secr').first()).toContainText(/\d+ moves due/);
-  await expect(page.locator('#plan .secr').nth(1)).toContainText('1 to review');
+  await expect(page.locator('#plan .secr').first()).toContainText(/Practise \d+ moves/);
+  await expect(page.locator('#plan')).toContainText('1 game to review');
   await expect(page.locator('#board')).toBeVisible();
 
   await page.locator('#plan button[data-go="train"]').click();               // Practise → Train
