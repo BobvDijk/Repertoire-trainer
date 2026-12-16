@@ -15,7 +15,7 @@ export const A = {
   wake: null,
   syncDirty: () => {}, // tells the sync engine (when signed in) that a synced document changed on this device
   peek: null, // practice paused to look around: {L, mi} to go back to
-  edges: undefined,
+  cards: undefined, // everything you train and when it's due (see ../cards.js); stored as rp-edges, synced as progress.edges
   resetAt: undefined,
   PE: null,
   anchor: null,

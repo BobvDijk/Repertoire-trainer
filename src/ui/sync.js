@@ -15,7 +15,7 @@ function syncRead(k) {
   if (k === 'pgn-w' || k === 'pgn-b') return TX[k[4]] || '';
   if (k === 'state') return { set: { ...S }, opt: { w: OPT.w, b: OPT.b }, rm: { w: RM.w, b: RM.b }, add: { w: ADD.w, b: ADD.b },
     lichess: { accs: RV.accs.map(x => x.u), af: RV.af, reviewed: capReviewed([...REV]), fed: capReviewed([...FED]) } };
-  if (k === 'progress') { const at = load('rp-at', null); return { seen: [...seen], pos: [...seenPos], edges: A.edges, resetAt: A.resetAt, evals: A.EV, ...(at ? { at } : {}) }; }
+  if (k === 'progress') { const at = load('rp-at', null); return { seen: [...seen], pos: [...seenPos], edges: A.cards, resetAt: A.resetAt, evals: A.EV, ...(at ? { at } : {}) }; }
 }
 function syncWrite(k, v) {
   if (k === 'pgn-w' || k === 'pgn-b') {
@@ -40,7 +40,7 @@ function syncWrite(k, v) {
   } else if (k === 'progress') {
     seen.clear(); (v.seen || []).forEach(x => seen.add(x)); store('rp-seen', [...seen]);
     seenPos.clear(); (v.pos || []).forEach(x => seenPos.add(x)); store('rp-pos', [...seenPos]);
-    A.edges = v.edges || {}; store('rp-edges', A.edges);
+    A.cards = v.edges || {}; store('rp-edges', A.cards);
     A.resetAt = v.resetAt || 0; store('rp-reset-at', A.resetAt);
     A.EV = v.evals || A.EV; store('rp-evals', A.EV);
     const at = load('rp-at', null);

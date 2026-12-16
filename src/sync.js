@@ -5,7 +5,7 @@
 // Documents (key -> value):
 //   pgn-w, pgn-b  the stored White / Black PGN text            -> newest change wins
 //   state         settings, import options, removed moves, Lichess accounts -> newest change wins
-//   progress      seen lines, seen positions, Smart review data, saved evaluations, where you were -> merged
+//   progress      seen lines, seen positions, cards (spaced repetition, as "edges"), saved evaluations, where you were -> merged
 // On the server each document is {t: changed-at ms, by: device id, json: JSON of the value}.
 
 export const SYNC_KEYS = ['pgn-w', 'pgn-b', 'state', 'progress'];

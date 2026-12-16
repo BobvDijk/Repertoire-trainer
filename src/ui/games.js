@@ -1,5 +1,5 @@
 // Lichess game review (one or more accounts) and the mistake quiz.
-import { $, esc, load, saveEdges, store } from './dom.js';
+import { $, esc, load, saveCards, store } from './dom.js';
 import { A } from './state.js';
 import { FIRST_FETCH, addAccount, capReviewed, fetchMax, gameKey, lichessGamesUrl, mergeGames, migrateReview, parseLichessGames, removeAccount, shouldAutoCheck, summarize, toReview } from '../review.js';
 import * as Q from '../quiz.js';
@@ -48,11 +48,11 @@ export function rvRender() {
   for (const o of ps.rows.dev) {
     const fresh = o.ids.filter(k => !FED.has(k));
     if (!fresh.length) continue;
-    for (const k of repertoireMoveKeys(A.lines.filter(l => l.side === o.c), o.r.key, o.r.exp)) { recordGameMistake(A.edges, k); fed++; }
+    for (const k of repertoireMoveKeys(A.lines.filter(l => l.side === o.c), o.r.key, o.r.exp)) { recordGameMistake(A.cards, k); fed++; }
     fresh.forEach(k => FED.add(k));
   }
   if (fed) {
-    saveEdges(); rvSave(); if (A.TAB === 'progress') renderStats();
+    saveCards(); rvSave(); if (A.TAB === 'progress') renderStats();
     const st = $('#rvst'); // added to the status line, after e.g. "Linked Bob · 20 games fetched."
     st.textContent = (st.textContent ? st.textContent + ' ' : '') + fed + (fed > 1 ? ' moves' : ' move') + ' from your games added to practice.';
   }

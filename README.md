@@ -47,7 +47,8 @@ src/ui/               UI modules (page wiring), one per feature:
   sync.js, offline.js   sync between devices; offline and install
 src/pgn.js            PGN parsing -> chapters and lines
 src/position.js       position keys, line preparation, repertoire index, game analysis, tree graph
-src/smart.js          Smart review (spaced repetition) scheduling
+src/cards.js          cards: everything you train, one spaced-repetition schedule
+src/smart.js          Smart review: that schedule applied to repertoire lines
 src/review.js         Lichess API URL, NDJSON parsing, deviation summary
 src/quiz.js           mistake quiz state and texts
 src/effects.js        move sounds and speech

@@ -14,8 +14,8 @@ function statBar(c) {
 }
 export function renderStats() {
   if (!A.lines.length) { $('#stats').innerHTML = '<div class="sub">Load a repertoire first.</div>'; return; }
-  const s = progressStats(A.lines, A.chapters, A.edges), t = s.total;
-  A.WEAK = weakMoves(A.lines, A.edges, 10);
+  const s = progressStats(A.lines, A.chapters, A.cards), t = s.total;
+  A.WEAK = weakMoves(A.lines, A.cards, 10);
   const small = 'style="padding:3px 12px;min-height:0;font-size:13px"';
   $('#stats').innerHTML = '<div><b>Your moves:</b> ' + t.known + ' known \u00b7 ' + t.learning + ' learning \u00b7 ' + t.due + ' due \u00b7 ' + t.new + ' new <span class="sub">(of ' + t.all + ')</span></div>' + statBar(t)
     + '<div class="sub" style="margin:4px 0 10px"><span class="sk"></span> known <span class="sl"></span> learning <span class="sd"></span> due now <span class="sn"></span> new</div>'

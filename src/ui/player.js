@@ -1,5 +1,5 @@
 // The player: picking lines, drawing the board and moves, playback and its controls.
-import { $, S, hideNote, saveEdges, savePos, saveSeen, seen, seenPos, spaced } from './dom.js';
+import { $, S, hideNote, saveCards, savePos, saveSeen, seen, seenPos, spaced } from './dom.js';
 import { A } from './state.js';
 import { EVAL_MS, evaluate, savedEval } from './eval.js';
 import { bookSoon } from './book.js';
@@ -56,7 +56,7 @@ function renderEx() {
   $('#exmv').innerHTML = A.exKids.map((c, x) => '<button data-k="' + x + '" style="padding:4px 10px">' + c.s + ' <span class="sub">×' + c.n + '</span></button>').join('') || '<span class="sub">No further moves from here.</span>';
 }
 export function updProg() {
-  if (spaced()) { const d = dueSummary(A.PE || (A.PE = poolEdgeKeys(A.pool)), A.edges); $('#prog').textContent = d.due + ' of ' + d.total + ' moves due for review'; return; }
+  if (spaced()) { const d = dueSummary(A.PE || (A.PE = poolEdgeKeys(A.pool)), A.cards); $('#prog').textContent = d.due + ' of ' + d.total + ' moves due for review'; return; }
   const n = A.pool.filter(l => seen.has(l.id)).length; $('#prog').textContent = 'Seen ' + n + ' of ' + A.pool.length + ' lines';
 }
 
@@ -117,7 +117,7 @@ export function show(a) {
   if (pr) drawMoves(A.mi); // only the moves played so far
   // in practice the PGN's arrows could give the next move away; practice records reviews itself
   drawBoard(A.cur.pos[A.mi], A.cur.mv[A.mi], a); drawArrows(pr ? '' : (A.cur.ar || [])[A.mi]); if (a) fx(A.cur.mv[A.mi]);
-  if (a && A.mi > 0 && !pr && !A.peek) { recordReview(A.edges, edgeKeys(A.cur)[A.mi]); clearTimeout(A.et); A.et = setTimeout(saveEdges, 500); }
+  if (a && A.mi > 0 && !pr && !A.peek) { recordReview(A.cards, edgeKeys(A.cur)[A.mi]); clearTimeout(A.et); A.et = setTimeout(saveCards, 500); }
   $('#mv').querySelectorAll('span').forEach(s => s.classList.toggle('on', +s.dataset.i === A.mi));
   const on = $('#mv span.on');
   if (on) { const box = $('#mv'); const t = on.offsetTop - box.offsetTop; if (t < box.scrollTop || t > box.scrollTop + box.clientHeight - 40) box.scrollTop = t - 60; }
@@ -132,7 +132,7 @@ export function show(a) {
 }
 export function loadLine(startAt) {
   A.cur = A.pool[A.order[A.oi]]; prepare(A.cur);
-  A.mi = startAt !== undefined ? startAt : A.anchor ? A.anchor.m.get(A.cur) : S.mode === 'branch' ? Math.max(0, startIdx(A.cur)) : spaced() ? smartStartIndex(A.cur, A.edges) : 0;
+  A.mi = startAt !== undefined ? startAt : A.anchor ? A.anchor.m.get(A.cur) : S.mode === 'branch' ? Math.max(0, startIdx(A.cur)) : spaced() ? smartStartIndex(A.cur, A.cards) : 0;
   if (A.cur.g !== A.lastG) { A.lastG = A.cur.g; if (A.cur.or) A.flip = A.cur.or === 'black'; }
   if (practicing()) A.flip = A.cur.side === 'b'; // practice from your own side
   $('#lname').textContent = A.cur.name;
@@ -144,7 +144,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.fl
 export function mkOrder() {
   A.order = A.pool.map((_, i) => i);
   if (A.anchor) { if (S.shuf) shuffle(A.order); return; }
-  if (spaced()) { A.order = smartOrder(A.pool, A.edges); return; }
+  if (spaced()) { A.order = smartOrder(A.pool, A.cards); return; }
   if (S.skip) {
     const u = A.order.filter(i => !done(A.pool[i]));
     if (u.length) A.order = u;
@@ -154,7 +154,7 @@ export function mkOrder() {
 }
 export function setPool(ci) { A.baseCi = ci; A.anchor = null; A.PE = null; A.pool = base(); A.oi = 0; A.lastG = -1; mkOrder(); loadLine(); }
 export function nextLine(auto) {
-  if (spaced() && !A.anchor) { mkOrder(); if (auto && !S.loop && linePriority(A.pool[A.order[0]], A.edges) < 1) return false; A.oi = 0; }
+  if (spaced() && !A.anchor) { mkOrder(); if (auto && !S.loop && linePriority(A.pool[A.order[0]], A.cards) < 1) return false; A.oi = 0; }
   else if (A.oi + 1 >= A.order.length) { if (auto && !S.loop) return false; mkOrder(); A.oi = 0; }
   else A.oi++;
   skipDone(); loadLine(); return true;

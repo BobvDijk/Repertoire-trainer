@@ -1,5 +1,5 @@
 // Moving pieces on the board (tap or drag) and the settings controls.
-import { $, S, note, save, saveEdges, savePos, saveSeen, seen, seenPos, store } from './dom.js';
+import { $, S, note, save, saveCards, savePos, saveSeen, seen, seenPos, store } from './dom.js';
 import { A } from './state.js';
 import { Chess } from '../../vendor/chess.mjs';
 import { PR, applyMode, prMove, practicing } from './practice.js';
@@ -125,7 +125,7 @@ bind('spd', 'spd', v => (Math.round(v * 100) / 100) + 's'); bind('pau', 'pau', v
 $('#mode').value = S.mode; uiSync.push(() => { $('#mode').value = S.mode; applyMode(); }); $('#mode').onchange = e => { S.mode = e.target.value; save(); applyMode(); if (A.pool.length) { mkOrder(); A.oi = 0; loadLine(); } };
 $('#rst').onclick = e => {
   const b = e.target;
-  if (b.dataset.arm) { A.resetAt = Date.now(); store('rp-reset-at', A.resetAt); seen.clear(); saveSeen(); seenPos.clear(); savePos(); A.edges = {}; saveEdges(); delete b.dataset.arm; b.textContent = 'Reset progress'; clearTimeout(A.rt); if (A.pool.length) { mkOrder(); A.oi = 0; loadLine(); } }
+  if (b.dataset.arm) { A.resetAt = Date.now(); store('rp-reset-at', A.resetAt); seen.clear(); saveSeen(); seenPos.clear(); savePos(); A.cards = {}; saveCards(); delete b.dataset.arm; b.textContent = 'Reset progress'; clearTimeout(A.rt); if (A.pool.length) { mkOrder(); A.oi = 0; loadLine(); } }
   else { b.dataset.arm = 1; b.textContent = 'Tap again to confirm'; A.rt = setTimeout(() => { delete b.dataset.arm; b.textContent = 'Reset progress'; }, 3000); }
 };
 for (const k of ['shuf', 'loop', 'stay', 'skip', 'snd', 'say', 'eng']) {
