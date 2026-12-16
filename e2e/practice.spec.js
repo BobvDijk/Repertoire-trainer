@@ -62,3 +62,32 @@ test('leaving practice brings everything back', async ({ page }) => {
   for (const s of ['#tabs', '#ex', '#pp']) await expect(page.locator(s), s).toBeVisible();
   await expect(page.locator('#mv span')).toHaveText(['e4', 'e5', 'Nf3']);
 });
+
+test('Look around pauses practice with everything from view mode, then goes back to the same spot', async ({ page }) => {
+  await loadPgn(page, '[Event "P"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *');
+  await practice(page);
+  await tapMove(page, 'e2', 'e4');
+  await expect(msg(page)).toHaveText('Your move after 1…e5.');
+  const right = await page.locator('#prs').textContent();
+
+  await page.click('#prpeek');
+  await expect(page.locator('#prpeek')).toHaveText('▶ Back to practice');
+  await expect(msg(page)).toHaveText('Practice paused: look around as much as you like.');
+  for (const s of ['#tabs', '#ex', '#pp', '#lichess']) await expect(page.locator(s), s).toBeVisible();
+  await expect(page.locator('#prshow')).toBeHidden();
+  await expect(page.locator('#mv span')).toHaveText(['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6']);   // the whole line
+  await expect(page.locator('#mv span.on')).toHaveText('e5');
+  await page.click('#tabt'); await expect(page.locator('#tree')).toBeVisible();
+  await page.click('#tabm');
+  await page.click('#mv span[data-i="5"]');                                                    // look further on
+  await expect(page.locator('#mv span.on')).toHaveText('Bb5');
+  await expect(page.locator('#prs')).toHaveText(right);                                        // looking isn't practising
+
+  await page.click('#prpeek');
+  await expect(page.locator('#prpeek')).toHaveText('🔍 Look around');
+  await expect(msg(page)).toHaveText('Your move after 1…e5.');                                 // back where you were
+  for (const s of ['#tabs', '#ex', '#pp']) await expect(page.locator(s), s).toBeHidden();
+  await expect(page.locator('#mv span')).toHaveText(['e4', 'e5']);
+  await tapMove(page, 'g1', 'f3');
+  await expect(msg(page)).toHaveText('Your move after 2…Nc6.');
+});
