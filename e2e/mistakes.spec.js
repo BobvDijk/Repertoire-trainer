@@ -27,7 +27,7 @@ test('Games: mistakes from Lichess analysis, shown on the board', async ({ page,
   await gm.locator('.gmr').first().click();
   await expect(page.locator('#note')).toContainText('4.Nxe5? mistake: better was Nxd4');
   await expect(page.locator('#ov line, #ov path')).not.toHaveCount(0);           // red and green arrows
-  await expect(page.locator('#note a')).toHaveAttribute('href', 'https://lichess.org/an1/white#6');
+  await expect(page.locator('#note a:not(.lnow)')).toHaveAttribute('href', 'https://lichess.org/an1/white#6');
   // step through the game with ▶ / ◀ and the arrow keys
   await page.click('#sf');
   await expect(page.locator('#note')).toContainText('4.Nxe5 · −0.1 for you');
@@ -65,7 +65,7 @@ test('Games: endgames your games reached, by type and opening; tap one to see wh
   await eg.locator('.egt summary').click();
   await eg.locator('.egg').click();
   await expect(page.locator('#note')).toContainText('(◀ ▶ to step)');
-  await expect(page.locator('#note a')).toHaveAttribute('href', /lichess\.org\/eg1\/white#\d+/);
+  await expect(page.locator('#note a:not(.lnow)')).toHaveAttribute('href', /lichess\.org\/eg1\/white#\d+/);
 });
 
 test('games analysed on Lichess later are updated on request', async ({ page, context }) => {

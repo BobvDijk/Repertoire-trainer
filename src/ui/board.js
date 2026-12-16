@@ -10,11 +10,12 @@ import { qzDone } from './games.js';
 import { puzzleMove } from './puzzles.js';
 import { playFen, playMove } from './playout.js';
 import { drillMove } from './drills.js';
+import { recMove } from './record.js';
 import { unlockAudio } from '../effects.js';
 
 /* ---------- moving pieces: tap a piece then a square, or drag it ---------- */
 export function clearSel() { A.sel = null; $('#board').querySelectorAll('.sel,.tgt,.cap,.over').forEach(x => x.classList.remove('sel', 'tgt', 'cap', 'over')); }
-const boardFen = () => A.puzzle ? A.puzzle.p.m.fen : A.drill ? A.drill.g.fen() : A.play ? playFen() : A.cur.pos[A.mi]; // a puzzle (Train) or the line
+const boardFen = () => A.rec ? A.rec.g.fen() : A.puzzle ? A.puzzle.p.m.fen : A.drill ? A.drill.g.fen() : A.play ? playFen() : A.cur.pos[A.mi]; // a puzzle (Train) or the line
 // Select a piece and show where it can go. Returns false if it has no legal moves.
 function selectSq(s) {
   clearSel();
@@ -28,6 +29,7 @@ function selectSq(s) {
 function tryMove(from, to) {
   const fen = boardFen(), cands = new Chess(fen).moves({ square: from, verbose: true }).filter(m => m.to === to);
   if (!cands.length) return false;
+  if (A.rec) return recMove(cands);
   if (A.puzzle) { puzzleMove(cands); return true; }
   if (A.play) return playMove(cands);
   if (A.drill) { drillMove(cands); return true; }
@@ -45,7 +47,7 @@ function tryMove(from, to) {
   clearSel();
   const m = cands.find(c => c.promotion === 'q') || cands[0];
   A.PEND = { L: A.cur, mi: A.mi, m };
-  note('\u201c' + m.san + '\u201d isn\u2019t in your repertoire here. <button id="addmv" class="p" style="padding:3px 12px;min-height:0;font-size:13px">+ Add to repertoire</button>');
+  note('\u201c' + m.san + '\u201d isn\u2019t in your repertoire here. <button id="addmv" class="p" style="padding:3px 12px;min-height:0;font-size:13px">+ Add to repertoire</button> <button id="recfrom" style="padding:3px 12px;min-height:0;font-size:13px">✚ Add a line from here</button>');
   return true;
 }
 // Pointer events cover mouse, touch and pen. A press that moves more than a few pixels
@@ -58,8 +60,8 @@ export function endDrag() {
   A.drag = null;
 }
 function onDown(e) {
-  if (e.button > 0 || (!A.cur && !A.puzzle && !A.drill) || A.planCard) return;
-  if (A.preview && !A.puzzle && !A.play && !A.drill) { show(); return; } // the board was showing a game position: back to the line
+  if (e.button > 0 || (!A.cur && !A.puzzle && !A.drill && !A.rec) || A.planCard) return;
+  if (A.preview && !A.puzzle && !A.play && !A.drill && !A.rec) { show(); return; } // the board was showing a game position: back to the line
   const sq = e.target.closest('.sq'); if (!sq) return;
   const s = sq.dataset.s;
   e.preventDefault();
@@ -143,7 +145,7 @@ for (const k of ['shuf', 'loop', 'stay', 'skip', 'snd', 'say', 'eng']) {
   el.onchange = () => { S[k] = el.checked; save(); if (k === 'snd' || k === 'say') unlockAudio(); if ((k === 'shuf' || k === 'skip') && A.pool.length) { mkOrder(); A.oi = 0; loadLine(); } if (k === 'stay' && A.playing) { setPlay(false); setPlay(true); } };
 }
 document.addEventListener('keydown', e => {
-  if (!A.cur || A.puzzle || A.planCard || A.play || A.drill || $('#player').classList.contains('hide') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (!A.cur || A.puzzle || A.planCard || A.play || A.drill || A.rec || $('#player').classList.contains('hide') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); if (!practicing()) setPlay(!A.playing); }
   else if (practicing() && /Arrow(Left|Right)/.test(e.key)) return;
   else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);

@@ -251,3 +251,7 @@ body.puzzle #pr,body.puzzle #pl,body.puzzle #nl,body.puzzle #fl,body.puzzle #tra
 .goald{padding:3px 6px;font:inherit;min-height:0}
 ul.wk{margin:6px 0 0;padding-left:18px}
 ul.wk li{margin:3px 0}
+/* ✚ Add line: recording moves to add */
+#player>div:last-child>#rec{order:0}
+#rec{border-color:var(--ac)}
+body.rec #pr,body.rec #pz,body.rec #dr,body.rec #pn,body.rec #pl,body.rec #nl{display:none}

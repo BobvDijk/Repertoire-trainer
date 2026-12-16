@@ -13,6 +13,7 @@ import { toWhite } from '../analysis.js';
 import { evalText } from './mistakes.js';
 import { Chess } from '../../vendor/chess.mjs';
 import { measure } from './timing.js';
+import { lichessLink, addLineButton } from './record.js';
 
 export const CHECK_MS = 1000; // Stockfish's thinking time for a move that isn't the known best one
 const SIGN = { blunder: '??', mistake: '?' };
@@ -42,7 +43,7 @@ function puzzleInner() {
     + '<button id="pzshow"' + (P.done ? ' class="hide"' : '') + '>Show solution</button>'
     + '<button id="pznext" class="p' + (P.done ? '' : ' hide') + '">Next puzzle</button>'
     + '<a id="pzgame" href="https://lichess.org/' + esc(P.p.g.id) + '/' + (P.p.g.c === 'w' ? 'white' : 'black') + '#' + P.p.m.ply + '" target="_blank" rel="noopener">Game on Lichess</a>'
-    + '<button id="pzstop">Stop</button></div>';
+    + lichessLink() + addLineButton() + '<button id="pzstop">Stop</button></div>';
   const s = puzzleCounts();
   if (!s.all) return '<div class="sub" style="margin-top:8px">Puzzles from your games: none yet. They come from your mistakes and blunders in analysed games (Games section).</div>';
   return '<div class="secr"><div><b>Puzzles from your games</b><div class="sub">' + (s.due + s.new) + ' due of ' + s.all + '</div></div>'

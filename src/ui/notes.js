@@ -8,6 +8,7 @@ import { planNotes, setNote } from '../notes.js';
 import { summary, dueList, recordRight, recordWrong } from '../cards.js';
 import { secRefresh } from './sections.js';
 import { measure } from './timing.js';
+import { lichessLink } from './record.js';
 
 A.NOTES = load('rp-notes', {});
 const saveNotes = () => { store('rp-notes', A.NOTES); A.syncDirty('notes'); };
@@ -59,7 +60,7 @@ function planInner() {
       + (R.shown ? '<div class="pnx">' + esc(it.x).replace(/\n/g, '<br>') + '</div>' : '')
       + '<div class="row">' + (R.done ? '<button id="pnnext" class="p">Next</button>'
         : R.shown ? '<button id="pnok" class="p">✓ I knew it</button><button id="pnno">✗ Not quite</button>' : '<button id="pnshow" class="p">Show my plan</button>')
-      + '<button id="pnstop">Stop</button></div>';
+      + lichessLink() + '<button id="pnstop">Stop</button></div>';
   }
   const s = planCounts();
   if (!s.all) return '<div class="sub" style="margin-top:8px">Middlegame plans: none yet. Write one on a position in the Middlegames tab (Repertoire).</div>';
