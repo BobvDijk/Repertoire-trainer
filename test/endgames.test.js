@@ -37,3 +37,12 @@ test('where a game reached the endgame, and how you did by type and by opening',
   assert.equal(s.types[0].lost, null); // no analysis
   assert.deepEqual(s.byOpening, [{ opening: 'Scandinavian Defense', games: 2, types: [[e.type, 2]] }]);
 });
+
+test('drills from your games: the first position with 7 pieces or fewer, you to move', async () => {
+  const { gameDrills } = await import('../src/endgames.js');
+  // a game that ends in K+R v K after trades
+  const g = { id: 'x', a: 'bob', c: 'w', m: 'e4 e5' };
+  assert.deepEqual(gameDrills([g]), []);
+  const ds = gameDrills([g], 32);  // everything counts as small: the first position with White to move after a move
+  assert.equal(ds.length, 1); assert.equal(ds[0].ply, 2); assert.equal(ds[0].id, 'bob:x:2');
+});

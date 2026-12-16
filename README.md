@@ -29,6 +29,9 @@ Data is stored on the device (localStorage). The app only goes online for the op
   shows with the moves, syncs, and Train asks you for it: "what's the plan?"). **Play it out** against
   Stockfish at a strength you pick (1350–2800), with take-backs. The Book tab (Masters) lists master games
   through a position.
+- **Endgame drills** (Train): win a won position or hold a drawn one against the Lichess tablebase's
+  perfect defence: essential endgames (mates, king and pawn, Lucena, Philidor) and small endgames
+  from your own games.
 - **Puzzles from your games** (Train): the position before each of your mistakes and blunders; find a
   better move. The engine's move counts, and so does another move Stockfish finds about as good.
   Puzzles are reviewed on the same schedule as your repertoire moves. (Your games stay on the device
@@ -68,6 +71,7 @@ src/ui/               UI modules (page wiring), one per feature:
   middlegames.js        Middlegames tab: where your lines end
   notes.js              your notes and plans per position, and reviewing them in Train
   playout.js            playing a position out against Stockfish
+  drills.js             Train: endgame drills against the tablebase
 src/pgn.js            PGN parsing -> chapters and lines
 src/position.js       position keys, line preparation, repertoire index, game analysis, tree graph
 src/cards.js          cards: everything you train, one spaced-repetition schedule
@@ -87,7 +91,8 @@ src/analysis.js       game analysis: winning chances, mistakes by kind and phase
 src/puzzles.js        puzzles from your mistakes and how good an answer is
 src/structure.js      pawn structures and where your lines end
 src/notes.js          notes per position: merging between devices, plan cards
-src/endgames.js       endgame types by material, and the endgames in your games
+src/endgames.js       endgame types by material, the endgames in your games, essential endgames
+src/tablebase.js      Lichess tablebase answers: results, judging a move, the best defence
 firestore.rules       security rules: each user can only read/write their own data
 vendor/chess.mjs      chess.js 1.4.0 (BSD-2), its ES-module build
 sw.js, manifest.webmanifest, icons/   offline / install support

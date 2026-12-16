@@ -44,8 +44,8 @@ Each milestone ships as one or more pull requests.
 
 ## M4 · Endgames
 - [x] Endgames reached in your games, by type, linked to the game.
-- [ ] A built-in set of essential endgames (Lucena, Philidor, opposition, ...).
-- [ ] Drills against the Lichess tablebase (up to 7 pieces): "win this" / "hold the draw".
+- [x] A built-in set of essential endgames (Lucena, Philidor, opposition, ...).
+- [x] Drills against the Lichess tablebase (up to 7 pieces): "win this" / "hold the draw".
 - [x] Which endgames each of your openings tends to lead to (from your games).
 
 ## M5 · Coach

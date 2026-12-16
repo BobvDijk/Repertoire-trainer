@@ -1,6 +1,9 @@
 // Endgames: what kind of endgame a position is (by material), the endgames your games reached and
 // how you did in them, and which endgames each of your openings leads to.
 import { phaseOf, gameMistakes, gamePositions, openingFamily } from './analysis.js';
+import { gameKey } from './review.js';
+import { gameOverText } from './engine.js';
+const gameOver = fen => !!gameOverText(fen);
 
 const ORDER = 'QRBN';
 /** The pieces (no kings or pawns) of each side, strongest first, and their pawns: {w: 'RB', b: 'R', pw, pb}. */
@@ -69,4 +72,31 @@ export function endgameStats(games) {
   const byOpening = [...ops.values()].map(o => ({ opening: o.opening, games: o.games, types: [...o.types.entries()].sort((a, b) => b[1] - a[1]) }))
     .sort((a, b) => b.games - a.games || a.opening.localeCompare(b.opening));
   return { types, byOpening };
+}
+
+/**
+ * Essential endgames to drill against the tablebase. The goal (win / hold) comes from the tablebase
+ * when you start; `goal` here is what it should be.
+ */
+export const ESSENTIALS = [
+  { id: 'kqk', name: 'Mate with king and queen', fen: '8/8/8/4k3/8/8/8/3QK3 w - - 0 1', goal: 'win' },
+  { id: 'krk', name: 'Mate with king and rook', fen: '8/8/8/4k3/8/8/8/R3K3 w - - 0 1', goal: 'win' },
+  { id: 'kpk-6th', name: 'King and pawn: king on the 6th in front of the pawn', fen: '4k3/8/4K3/4P3/8/8/8/8 w - - 0 1', goal: 'win' },
+  { id: 'kpk-hold', name: 'King and pawn: hold the draw with the opposition', fen: '4k3/8/8/4P3/4K3/8/8/8 b - - 0 1', goal: 'draw' },
+  { id: 'lucena', name: 'Lucena: build a bridge', fen: '3K4/3P2k1/8/8/8/8/2r5/4R3 w - - 0 1', goal: 'win' },
+  { id: 'philidor', name: 'Philidor: rook on the third rank', fen: '8/3k4/r7/3PK3/8/8/8/7R b - - 0 1', goal: 'draw' },
+  { id: 'kbnk', name: 'Mate with bishop and knight', fen: '8/8/8/4k3/8/8/8/2BNK3 w - - 0 1', goal: 'win' },
+];
+
+/** Positions from your games small enough for the tablebase (7 pieces or fewer), with you to move: one per game. */
+export function gameDrills(games, max = 7) {
+  const out = [];
+  for (const g of games) {
+    const ps = gamePositions(g.m);
+    for (let k = 1; k < ps.length; k++) {
+      const men = (ps[k].split(' ')[0].match(/[a-zA-Z]/g) || []).length, toMove = ps[k].split(' ')[1];
+      if (men <= max && toMove === g.c && !gameOver(ps[k])) { out.push({ id: gameKey(g) + ':' + k, fen: ps[k], g, ply: k, name: endgameType(ps[k]) + ' from your game' }); break; }
+    }
+  }
+  return out;
 }

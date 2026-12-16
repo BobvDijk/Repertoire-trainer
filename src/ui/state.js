@@ -49,5 +49,6 @@ export const A = {
   puzzle: null, // a puzzle from your games is on the board (Train): {p: {id, g, m}, ...}
   planCard: null, // a plan to recall is on the board (Train)
   play: null, // playing the position out against Stockfish (Middlegames tab)
+  drill: null, // an endgame drill on the board (Train)
   preview: false, // the board shows something else than the line (a mistake from a game); a tap goes back
 };
