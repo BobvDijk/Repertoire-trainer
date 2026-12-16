@@ -1,0 +1,59 @@
+# Roadmap
+
+Growing the trainer from an opening tool into a personal coach: middlegames and endgames that come
+out of your repertoire, lessons from your own Lichess games, and a weekly study plan.
+
+Decisions so far:
+- **Lichess only** (no Chess.com for now).
+- **No AI explanations**: suggestions come from clear rules, so the app can always say why.
+- The app stays a free static site; Firebase only for (optional) sync.
+
+Each milestone ships as one or more pull requests.
+
+## M0 · Groundwork
+- [x] Split `src/app.js` into UI modules (`src/ui/`), with the shared state in one place.
+- [ ] One card format and scheduler for everything you train: repertoire moves, puzzles from your
+      games, plan cards, endgame drills (spaced repetition, like Smart review today).
+- [ ] Navigation in sections: **Repertoire · Games · Train · Plan**.
+- [ ] Split the synced data into smaller documents (each Firestore document is limited to 1 MB, and
+      saved evaluations, analysed games and puzzles will grow).
+
+## M1 · Game analysis
+- [ ] Fetch your Lichess games with evaluations (`evals`) and clock times (`clocks`).
+- [ ] Games without Lichess analysis: analyse them with Stockfish on the device, in the background,
+      a few at a time, and keep the results.
+- [ ] Find inaccuracies, mistakes and blunders (by the drop in winning chances, like Lichess) and tag
+      them: phase (opening / middlegame / endgame), time trouble, missed tactic or win, hanging piece.
+- [ ] Game view with an evaluation graph; jump to each mistake.
+
+## M2 · Puzzles from your mistakes + stats
+- [ ] Every mistake becomes a "find the better move" card (missed wins too), scheduled like the rest.
+- [ ] Where you lose points: by phase, opening and time control (in the Progress tab).
+
+## M3 · Middlegames from the repertoire
+- [ ] Where your lines end, grouped by opening and by pawn structure (IQP, Carlsbad, Maroczy, ...).
+- [ ] What's played next there (Lichess explorer) and master games from those positions.
+- [ ] Your own notes and plans per position (synced), and "what's the plan?" cards.
+- [ ] Play the position out against **Maia** (human-like, at a rating you pick; runs in the browser
+      with ONNX Runtime Web, downloaded on first use) or Stockfish. Check the weights' licence first.
+
+## M4 · Endgames
+- [ ] Endgames reached in your games, by type, linked to the game.
+- [ ] A built-in set of essential endgames (Lucena, Philidor, opposition, ...).
+- [ ] Drills against the Lichess tablebase (up to 7 pieces): "win this" / "hold the draw".
+- [ ] Which endgames each of your openings tends to lead to (from your games).
+
+## M5 · Coach
+- [ ] **Training time per weekday** (e.g. Mon 20 min, Tue 0, … Sun 60).
+- [ ] A **suggested breakdown** of that time over Repertoire · Game mistakes · Middlegame · Endgame ·
+      Model games, from your data (what's due, where you lose points), each with a short reason.
+- [ ] **Change it yourself** (minutes or %); the rest adjusts, your changes stay, and
+      "Reset to suggested" brings the suggestion back.
+- [ ] **Today's homework** from that plan, sized by how long things take you; streak and week progress.
+- [ ] Weekly report: what you did, what improved, weak spots, next week's suggestion.
+- [ ] Goals, e.g. "know my Black repertoire by March".
+
+## Constraints
+- Stockfish lite is slower on phones: analysis runs in the background and is saved.
+- Lichess rate limits: cache and space out requests, like the opening book does.
+- Push reminders would need a server (Firebase Cloud Messaging); the Today screen on opening doesn't.

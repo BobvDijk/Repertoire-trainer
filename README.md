@@ -27,11 +27,24 @@ Data is stored on the device (localStorage). The app only goes online for the op
 - **Sync between devices** (optional, Firebase): sign in with email + password on each device to keep
   repertoires, settings, removed moves, Lichess accounts and progress in step.
 
+See [ROADMAP.md](ROADMAP.md) for what's planned next.
+
 ## Layout
 ```
 index.html            page markup + piece SVGs
 styles.css            all styles (phone layout at the bottom)
-src/app.js            UI wiring (DOM, playback, controls)
+src/app.js            starts the app: loads the UI modules below, then your repertoires
+src/ui/               UI modules (page wiring), one per feature:
+  state.js              state shared between them (current line, move, pool, ...)
+  dom.js                page helpers, storage, settings, the note under the controls
+  player.js             picking lines, board and move list, playback and controls
+  board.js              moving pieces (tap or drag), settings controls
+  repertoire.js         loading, PGN export, removing/adding moves, where you left off
+  eval.js               Stockfish evaluation of the position on the board
+  games.js              Lichess game review and the mistake quiz
+  tree.js, book.js      repertoire tree / tabs; opening book and Build from here
+  stats.js, practice.js progress overview; practice mode
+  sync.js, offline.js   sync between devices; offline and install
 src/pgn.js            PGN parsing -> chapters and lines
 src/position.js       position keys, line preparation, repertoire index, game analysis, tree graph
 src/smart.js          Smart review (spaced repetition) scheduling
