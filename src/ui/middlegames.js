@@ -6,6 +6,7 @@ import { jumpTo } from './player.js';
 import { posKeys, pathText } from '../position.js';
 import { lineEnds } from '../structure.js';
 import { noteEditorHtml, onNotes } from './notes.js';
+import './playout.js';
 
 let groups = [];
 const open = new Set(); // groups opened (by name)
@@ -14,7 +15,7 @@ export function renderMid() {
   const el = $('#mid'); if (!el) return;
   if (!A.lines.length) { el.innerHTML = '<div class="sub">Load a repertoire first.</div>'; return; }
   const by = S.midby === 'chapter' ? 'chapter' : 'structure', side = S.midside || '';
-  el.innerHTML = (A.cur ? noteEditorHtml() : '') + '<div id="midl">' + listHtml(by, side) + '</div>';
+  el.innerHTML = (A.cur ? noteEditorHtml() + '<div class="row" style="margin-top:6px"><button id="pogo">♟ Play it out vs Stockfish</button><span class="sub">from the position on the board, as ' + (A.cur.side === 'b' ? 'Black' : 'White') + '</span></div>' : '') + '<div id="midl">' + listHtml(by, side) + '</div>';
 }
 function listHtml(by, side) {
   const lines = A.lines.filter(l => !side || (l.side || 'w') === side);

@@ -8,11 +8,12 @@ import { base, jumpTo, loadLine, mkOrder, nextLine, prevLine, setPlay, setPool, 
 import { posKey, posKeys } from '../position.js';
 import { qzDone } from './games.js';
 import { puzzleMove } from './puzzles.js';
+import { playFen, playMove } from './playout.js';
 import { unlockAudio } from '../effects.js';
 
 /* ---------- moving pieces: tap a piece then a square, or drag it ---------- */
 export function clearSel() { A.sel = null; $('#board').querySelectorAll('.sel,.tgt,.cap,.over').forEach(x => x.classList.remove('sel', 'tgt', 'cap', 'over')); }
-const boardFen = () => A.puzzle ? A.puzzle.p.m.fen : A.cur.pos[A.mi]; // a puzzle (Train) or the line
+const boardFen = () => A.puzzle ? A.puzzle.p.m.fen : A.play ? playFen() : A.cur.pos[A.mi]; // a puzzle (Train) or the line
 // Select a piece and show where it can go. Returns false if it has no legal moves.
 function selectSq(s) {
   clearSel();
@@ -27,6 +28,7 @@ function tryMove(from, to) {
   const fen = boardFen(), cands = new Chess(fen).moves({ square: from, verbose: true }).filter(m => m.to === to);
   if (!cands.length) return false;
   if (A.puzzle) { puzzleMove(cands); return true; }
+  if (A.play) return playMove(cands);
   if (practicing()) return PR.wait ? prMove(cands) : (clearSel(), true); // ignore moves while the app plays
   if (A.QZ && A.QZ.on && !A.QZ.done) {
     if (!Q.isRepertoireMove(A.QZ.o, cands.map(m => m.san))) { Q.miss(A.QZ); clearSel(); $('#qzm').textContent = '✗ ' + cands[0].san + ' isn’t your repertoire move here — try again, or show the answer.'; return true; }
@@ -55,7 +57,7 @@ export function endDrag() {
 }
 function onDown(e) {
   if (e.button > 0 || (!A.cur && !A.puzzle) || A.planCard) return;
-  if (A.preview && !A.puzzle) { show(); return; } // the board was showing a game position: back to the line
+  if (A.preview && !A.puzzle && !A.play) { show(); return; } // the board was showing a game position: back to the line
   const sq = e.target.closest('.sq'); if (!sq) return;
   const s = sq.dataset.s;
   e.preventDefault();
@@ -139,7 +141,7 @@ for (const k of ['shuf', 'loop', 'stay', 'skip', 'snd', 'say', 'eng']) {
   el.onchange = () => { S[k] = el.checked; save(); if (k === 'snd' || k === 'say') unlockAudio(); if ((k === 'shuf' || k === 'skip') && A.pool.length) { mkOrder(); A.oi = 0; loadLine(); } if (k === 'stay' && A.playing) { setPlay(false); setPlay(true); } };
 }
 document.addEventListener('keydown', e => {
-  if (!A.cur || A.puzzle || A.planCard || $('#player').classList.contains('hide') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (!A.cur || A.puzzle || A.planCard || A.play || $('#player').classList.contains('hide') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); if (!practicing()) setPlay(!A.playing); }
   else if (practicing() && /Arrow(Left|Right)/.test(e.key)) return;
   else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);

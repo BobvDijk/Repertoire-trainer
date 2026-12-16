@@ -47,11 +47,13 @@ export function gameOverText(fen) {
   return '';
 }
 
-let W = null, started = null, listener = null, searching = false, job = 0, chain = Promise.resolve();
+let W = null, started = null, listener = null, searching = false, job = 0, chain = Promise.resolve(), curElo = 0;
+/** Playing strength Stockfish can be limited to (UCI_Elo). */
+export const MIN_ELO = 1320, MAX_ELO = 3190;
 const send = c => W.postMessage(c);
 
 function start() {
-  W = new Worker(ENGINE_URL);
+  W = new Worker(ENGINE_URL); curElo = 0;
   W.onmessage = e => { if (listener) listener(String(e.data)); };
   started = new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error('the engine did not start')), 30000);
@@ -71,27 +73,33 @@ export function stopEngine() {
 
 /**
  * Evaluate a position for `ms` milliseconds. onInfo(info) gets each deeper result while it thinks.
- * Resolves with the last full result, or null if a newer request or stopEngine() came first.
+ * Resolves with the last full result plus `best` (the move it would play), or null if a newer
+ * request or stopEngine() came first. elo: play at that strength (the evaluation stays full strength).
  */
-export function analyse(fen, { ms = 2000, onInfo } = {}) {
+export function analyse(fen, { ms = 2000, onInfo, elo = 0 } = {}) {
   const id = ++job;
   if (W && searching) send('stop'); // end the previous search; its bestmove comes before ours starts
   chain = chain.then(async () => {
     if (id !== job) return null;
     await (W ? started : start());
     if (id !== job) return null;
+    if (elo !== curElo) {
+      send('setoption name UCI_LimitStrength value ' + (elo ? 'true' : 'false'));
+      if (elo) send('setoption name UCI_Elo value ' + Math.max(MIN_ELO, Math.min(MAX_ELO, elo)));
+      curElo = elo;
+    }
     searching = true;
-    let last = null;
+    let last = null, best = null;
     const done = new Promise(res => {
       listener = s => {
         if (s.startsWith('info')) { const i = parseInfo(s); if (i) { last = i; if (id === job && onInfo) onInfo(i); } }
-        else if (s.startsWith('bestmove')) { listener = null; res(); }
+        else if (s.startsWith('bestmove')) { listener = null; const b = s.split(/\s+/)[1]; best = b && b !== '(none)' ? b : null; res(); }
       };
     });
     send('position fen ' + fen); send('go movetime ' + ms);
     await done;
     searching = false;
-    return id === job ? last : null;
+    return id !== job ? null : last ? { ...last, best } : best ? { best } : null;
   });
   const result = chain;
   chain = chain.catch(() => null);

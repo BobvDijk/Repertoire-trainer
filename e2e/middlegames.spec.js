@@ -74,3 +74,26 @@ test('a plan on a position: written in Middlegames, shown with the moves, review
   await page.click('#sect');
   await expect(page.locator('#train')).toContainText('Middlegame plans: none yet');
 });
+
+test('play a position out against Stockfish, take back, stop', async ({ page }) => {
+  await loadPgn(page, PGN);
+  await page.click('#tabg');
+  await page.locator('#mid .midg summary', { hasText: 'French' }).click();
+  await page.locator('#mid .midg', { hasText: 'French' }).locator('.midr').click();   // after 4.c3, Black to move
+  await page.click('#pogo');
+  const n = page.locator('#note');
+  await expect(n).toContainText('Playing it out vs Stockfish');
+  await expect(n).toContainText('Your move · 1 move', { timeout: 20_000 });             // Stockfish played Black's 4th move
+  await page.selectOption('#poelo', '1350');
+  // play any legal move of yours: a knight from g1
+  const tgt = await page.evaluate(() => ['f3', 'h3', 'e2'].find(s => !document.querySelector('#board [data-s="' + s + '"] svg')));
+  await page.click('#board [data-s="g1"]'); await page.click('#board [data-s="' + tgt + '"]');
+  await expect(n).toContainText('Your move · 2 moves', { timeout: 20_000 });
+  await page.click('#poback');
+  await expect(n).toContainText('Your move · 1 move');
+  await expect(page.locator('#board [data-s="g1"] svg')).toHaveCount(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rp-set')).poElo)).toBe(1350);
+  await page.click('#postop');
+  await expect(n).toBeHidden();
+  await expect(page.locator('#big')).toHaveText('4. c3');
+});
