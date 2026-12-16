@@ -9,6 +9,8 @@ Data is stored on the device (localStorage). The app only goes online for the op
 - Import White and Black repertoires (PGN with variations, comments, `[%cal]`/`[%csl]` arrows).
 - Auto-play lines, step through them, or explore from any position by making moves on the board.
 - Modes: full lines, from the branch point, and **Smart review** (spaced repetition per move).
+- **Practice**: the app plays the opponent and you play your moves. 🔍 Look around pauses it, with
+  everything from view mode (tree, book, explore, engine, Lichess), and takes you back to the same spot.
 - Repertoire tree view with transpositions.
 - **Lichess game review**: finds where your games left your repertoire, plus a quiz on those positions.
 - Installable and works offline (service worker).

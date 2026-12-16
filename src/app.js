@@ -28,6 +28,7 @@ const S = { spd: 0.8, pau: 1, shuf: false, loop: true, stay: false, skip: true, 
 const save = () => { store('rp-set', S); syncDirty('state'); };
 // Smart review and Practice both pick lines by what's due
 const spaced = () => S.mode === 'smart' || S.mode === 'practice';
+let peek = null; // practice paused to look around: {L, mi} to go back to
 const seen = new Set(load('rp-seen', []));
 const saveSeen = () => { store('rp-seen', [...seen]); syncDirty('progress'); };
 const seenPos = new Set(load('rp-pos', []));
@@ -142,7 +143,7 @@ function show(a) {
   if (pr) drawMoves(mi); // only the moves played so far
   // in practice the PGN's arrows could give the next move away; practice records reviews itself
   drawBoard(cur.pos[mi], cur.mv[mi], a); drawArrows(pr ? '' : (cur.ar || [])[mi]); if (a) fx(cur.mv[mi]);
-  if (a && mi > 0 && !pr) { recordReview(edges, edgeKeys(cur)[mi]); clearTimeout(et); et = setTimeout(saveEdges, 500); }
+  if (a && mi > 0 && !pr && !peek) { recordReview(edges, edgeKeys(cur)[mi]); clearTimeout(et); et = setTimeout(saveEdges, 500); }
   $('#mv').querySelectorAll('span').forEach(s => s.classList.toggle('on', +s.dataset.i === mi));
   const on = $('#mv span.on');
   if (on) { const box = $('#mv'); const t = on.offsetTop - box.offsetTop; if (t < box.scrollTop || t > box.scrollTop + box.clientHeight - 40) box.scrollTop = t - 60; }
@@ -1051,14 +1052,18 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 
 /* ---------- practice: the app plays the opponent, you play your own moves ---------- */
 const PR = { wait: false, miss: 0, right: 0, wrong: 0, t: null };
-function practicing() { return S.mode === 'practice' && !(QZ && QZ.on); }
+function practicing() { return S.mode === 'practice' && !peek && !(QZ && QZ.on); }
 const myPly = (L, i) => isWhitePly(L, i) === (L.side !== 'b');
 const prMsg = t => { $('#prm').textContent = t; };
 function prScore() { $('#prs').textContent = PR.right + ' right' + (PR.wrong ? ' · ' + PR.wrong + ' to work on' : ''); }
 function edgesChanged() { clearTimeout(et); et = setTimeout(saveEdges, 500); }
 function applyMode() {
-  const on = S.mode === 'practice';
-  document.body.classList.toggle('practice', on); $('#pr').classList.toggle('hide', !on);
+  if (S.mode !== 'practice') peek = null;
+  const on = S.mode === 'practice' && !peek;
+  document.body.classList.toggle('practice', on); document.body.classList.toggle('peek', !!peek);
+  $('#pr').classList.toggle('hide', S.mode !== 'practice');
+  $('#prpeek').textContent = peek ? '\u25b6 Back to practice' : '\ud83d\udd0d Look around';
+  if (peek) $('#prshow').classList.add('hide');
   if (on) {
     if (playing) setPlay(false);
     if (TAB !== 'moves') setTab('moves');
@@ -1116,7 +1121,21 @@ $('#prshow').onclick = () => {
   prWrong();
   drawArrows('G' + m.from + m.to); prMsg('Play ' + m.san + ' to go on.');
 };
-$('#prskip').onclick = () => { clearTimeout(PR.t); nextLine(); };
+$('#prskip').onclick = () => { clearTimeout(PR.t); if (peek) { peek = null; applyMode(); } nextLine(); };
+// Look around: practice pauses and everything from view mode is there (tree, book, explore, engine, Lichess);
+// Back to practice picks the line up where you left it.
+$('#prpeek').onclick = () => {
+  if (!cur) return;
+  if (!peek) {
+    clearTimeout(PR.t); PR.wait = false;
+    peek = { L: cur, mi };
+    applyMode(); prMsg('Practice paused: look around as much as you like.');
+    drawMoves(); show();
+  } else {
+    const back = peek; peek = null; applyMode();
+    jumpTo(back.L, back.mi);
+  }
+};
 $('#prall').onclick = () => { clearTimeout(PR.t); setPool(baseCi); };
 applyMode();
 
