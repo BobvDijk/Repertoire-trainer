@@ -6,7 +6,7 @@ const PGN = '[Event "London"]\n\n1. d4 d5 (1... e6 2. Bf4 d5) 2. Bf4 e6 3. Nf3 {
 test('a line that stops at a transposition plays on, marked with ↪', async ({ page }) => {
   await loadPgn(page, PGN);
   await page.click('#nl');                                           // line 2: 1.d4 e6 2.Bf4 d5
-  await expect(page.locator('#lname')).toHaveText('♔ London');
+  await expect(page.locator('#lname')).toHaveText('⚪ London');
   await expect(page.locator('#mv span')).toHaveText(['d4', 'e6', 'Bf4', 'd5', 'Nf3', 'Nf6', 'e3']);
   await expect(page.locator('#mv b.tpm')).toHaveCount(1);
   await expect(page.locator('#mv span.tp')).toHaveText(['Nf3', 'Nf6', 'e3']);

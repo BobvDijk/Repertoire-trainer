@@ -9,7 +9,7 @@ test('the Progress tab counts your own moves, per chapter', async ({ page }) => 
   await open(page);
   await expect(stats(page)).toContainText('Your moves: 0 known · 0 learning · 0 due · 5 new (of 5)');
   await expect(stats(page).locator('.srow')).toHaveCount(2);
-  await expect(stats(page).locator('.srow').first()).toContainText('♔ Italian0 known · 0 learning · 0 due · 3 new');
+  await expect(stats(page).locator('.srow').first()).toContainText('⚪ Italian0 known · 0 learning · 0 due · 3 new');
   await expect(stats(page)).toContainText('No mistakes yet');
   await page.click('#tabm');
   await expect(stats(page)).toBeHidden();
@@ -21,7 +21,7 @@ test('practise a chapter from the overview; mistakes show up as weakest moves', 
   await stats(page).locator('button[data-pc]').first().click();     // Italian
   await expect(page.locator('#mode')).toHaveValue('practice');
   await expect(page.locator('#prm')).toHaveText('Your move.');
-  await expect(page.locator('#lname')).toHaveText('♔ Italian');
+  await expect(page.locator('#lname')).toHaveText('⚪ Italian');
   await tapMove(page, 'e2', 'e4');
   await expect(page.locator('#prm')).toHaveText('Your move after 1…e5.');
   await tapMove(page, 'b1', 'c3');                                   // wrong: 2.Nf3 is the move

@@ -153,7 +153,7 @@ function show(a) {
   $('#big').textContent = mi > 0 ? plyNumber(cur, mi) + (isWhitePly(cur, mi) ? '. ' : '… ') + cur.mv[mi].san : 'Start';
   if (mi === cur.n && cur.n > 0 && !seen.has(cur.id)) { seen.add(cur.id); saveSeen(); }
   { const k = posKeys(cur)[mi]; if (!seenPos.has(k)) { seenPos.add(k); savePos(); } }
-  updProg(); renderEx(); if (TT) treeSync(); if (TAB === 'book') bookSoon();
+  updProg(); renderEx(); saveAt(); if (TT) treeSync(); if (TAB === 'book') bookSoon();
   if (S.eng && !pr && cur.n > 0 && mi === cur.n) evaluate(); else stopEngine();
 }
 function loadLine(startAt) {
@@ -312,9 +312,25 @@ $('#pgncopy').onclick = async () => {
   try { await navigator.clipboard.writeText(writePgn(lines, chapters, $('#side').value)); $('#pgnst').textContent = 'PGN copied to the clipboard'; }
   catch (e) { $('#pgnst').textContent = 'This browser didn\u2019t allow copying; use Export PGN instead.'; }
 };
-function refreshPlayer() {
+function refreshPlayer(resume) {
   fillChapters();
-  setPlay(false); setPool(-1); rvRender();
+  setPlay(false); if (!(resume && resumeAt())) setPool(-1); rvRender();
+}
+// Where you were (this device): the chapter, and in view modes the line and move, to pick up from next time.
+let atT = null;
+function saveAt() {
+  if (!cur || (QZ && QZ.on)) return;
+  const a = { c: baseCi >= 0 ? chapters[baseCi].name : null, id: cur.id, mi };
+  clearTimeout(atT); atT = setTimeout(() => store('rp-at', a), 300);
+}
+function resumeAt() {
+  const a = load('rp-at', null); if (!a) return false;
+  const ci = a.c ? chapters.findIndex(c => c.name === a.c && c.count) : -1;
+  if (a.c && ci < 0) return false; // that chapter is gone
+  baseCi = ci; $('#chap').value = String(ci); anchor = null; PE = null; pool = base(); oi = 0; lastG = -1; mkOrder();
+  const L = S.mode !== 'practice' && pool.find(l => l.id === a.id); // practice starts at what's due
+  if (L) jumpTo(L, Math.min(a.mi, L.n)); else loadLine();
+  return true;
 }
 function fillChapters() {
   $('#chap').innerHTML = `<option value="-1">All chapters (${lines.length} ${lines.length === 1 ? 'line' : 'lines'})</option>` + chapters.map((c, i) => c.count ? `<option value="${i}">${c.name.replace(/</g, '&lt;')} (${c.count})</option>` : '').join('');
@@ -422,7 +438,7 @@ $('#repdel').onclick = () => {
   $('#impst').textContent = nm + ' repertoire removed. ' + $('#impst').textContent;
 };
 $('#rmrestore').onclick = () => { const sd = $('#side').value; RM[sd] = []; saveRM(); buildAll(); impStatus(); if (lines.length) refreshPlayer(); };
-function start(text, side) {
+function start(text, side, resume) {
   if (text !== undefined) {
     const prev = TX[side]; TX[side] = text; const r = buildAll();
     if (!r[side === 'w' ? 0 : 1]) { TX[side] = prev; buildAll(); impStatus(); $('#impst').textContent = 'No readable lines in that PGN. ' + $('#impst').textContent; return false; }
@@ -431,7 +447,7 @@ function start(text, side) {
   } else buildAll();
   impStatus(); if (!lines.length) return false;
   $('#empty').classList.add('hide'); $('#player').classList.remove('hide'); ['#load2', '#glb', '#pop'].forEach(x => $(x).classList.remove('hide'));
-  refreshPlayer(); return true;
+  refreshPlayer(resume); return true;
 }
 // "Skip alternative moves for my side": a per-side setting, applied right away to a loaded repertoire.
 const syncMainOnly = () => { $('#mainonly').checked = !!OPT[$('#side').value].mainOnly; impStatus(); };
@@ -813,7 +829,7 @@ function buildTree() {
   const by = {}; base().forEach(l => { (by[l.side || ''] = by[l.side || ''] || []).push(l); }); let h = '';
   for (const sd of Object.keys(by)) {
     const roots = buildGraph(by[sd], sd);
-    h += '<div class="tn0" data-s="' + sd + '"><div class="sub" style="margin:4px 0"><b>' + (sd === 'b' ? '♚ Black' : sd === 'w' ? '♔ White' : 'Repertoire') + '</b></div>';
+    h += '<div class="tn0" data-s="' + sd + '"><div class="sub" style="margin:4px 0"><b>' + (sd === 'b' ? '⚫ Black' : sd === 'w' ? '⚪ White' : 'Repertoire') + '</b></div>';
     roots.forEach((r, rk) => { const root = spanTree(r.g, rk); h += root.kids.map(c => trRow(c, r)).join(''); });
     h += '</div>';
   }
@@ -1185,7 +1201,7 @@ function applyRebuild() {
   const onPlayer = !$('#player').classList.contains('hide'), had = !!cur;
   buildAll(); impStatus(); rvRender();
   if (!lines.length) { cur = null; if (onPlayer) $('#load2').click(); $('#back').classList.add('hide'); return; }
-  if (onPlayer || !had) { if (onPlayer) refreshPlayer(); else start(); }
+  if (onPlayer || !had) { if (onPlayer) refreshPlayer(true); else start(undefined, undefined, true); }
   else $('#back').classList.remove('hide');
 }
 const SY = { fb: null, user: null, sync: null, busy: false };
@@ -1260,5 +1276,5 @@ syShow();
 // Signed in before on this device: reconnect in the background (the app works without it).
 if (fbConfig && load('rp-sync-user', '')) { syStatus('Connecting…'); syFirebase().catch(() => syStatus('Offline — will sync when you’re back online')); }
 
-try { if (TX.w || TX.b) start(); else impStatus(); } catch (e) { console.error(e); }
+try { if (TX.w || TX.b) start(undefined, undefined, true); else impStatus(); } catch (e) { console.error(e); }
 rvFetch(true);
