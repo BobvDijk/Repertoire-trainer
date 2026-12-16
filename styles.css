@@ -216,3 +216,10 @@ body:not([data-sec="games"]) #gm,body.quizon #gm{display:none}
 body.puzzle #pr,body.puzzle #pl,body.puzzle #nl,body.puzzle #fl,body.puzzle #train>h4,body.puzzle #train>.sub{display:none}
 #pz.on{margin-top:0}
 #pz .row a{font-size:14px}
+/* Games: where you lose points */
+.lp{margin:8px 0;padding:6px 0;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd)}
+.lp summary{cursor:pointer}
+.lp h5{margin:10px 0 2px;font-size:13px}
+.lprow{position:relative;display:flex;justify-content:space-between;gap:8px;padding:3px 6px;font-size:14px}
+.lprow>i{position:absolute;left:0;top:2px;bottom:2px;background:#e0a030;opacity:.22;border-radius:3px;z-index:0}
+.lprow>span,.lprow>b{position:relative;z-index:1}

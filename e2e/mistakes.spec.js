@@ -17,6 +17,12 @@ test('Games: mistakes from Lichess analysis, shown on the board', async ({ page,
   await expect(gm).toContainText('Lichess analysed 1 of your last 2 games: 1 blunder, 1 mistake, 0 inaccuracies');
   await expect(gm.locator('.gmr')).toHaveText([/4\.Nxe5\?\s*mistake · opening · better Nxd4 · \+1\.2 → −0\.1/, /5\.Nxf7\?\?\s*blunder · opening · \+0\.8 → −8\.0 · ⏱ short on time/]);
   await expect(gm).toContainText('Italian Game');
+  // where you lose points: by phase, speed and opening
+  await expect(page.locator('#gmlp summary')).toContainText('Where you lose points .64 a game');
+  await page.click('#gmlp summary');
+  await expect(page.locator('#gmlp .lprow').first()).toContainText('Opening');
+  await expect(page.locator('#gmlp')).toContainText('⏱ Short on time 1 mistake.52');
+  await expect(page.locator('#gmlp')).toContainText('Italian Game');
 
   await gm.locator('.gmr').first().click();
   await expect(page.locator('#note')).toContainText('4.Nxe5? mistake: better was Nxd4');

@@ -4,7 +4,7 @@ import { $, S, save, esc, note } from './dom.js';
 import { A } from './state.js';
 import { RV, rvStore } from './games.js';
 import { drawBoard, drawArrows, show } from './player.js';
-import { gameMistakes, mistakeSummary, mateOf, isMate, toWhite, gamePositions, winChance, cpOf } from '../analysis.js';
+import { gameMistakes, mistakeSummary, lossBreakdown, mateOf, isMate, toWhite, gamePositions, winChance, cpOf } from '../analysis.js';
 import { analyse, gameOverText } from '../engine.js';
 import { parseLichessGames, gameKey } from '../review.js';
 import { Chess } from '../../vendor/chess.mjs';
@@ -49,6 +49,7 @@ export function renderMistakes() {
     + ' <span>(Stockfish, about ' + Math.round(AN_MS * 80 / 1000) + ' s a game; or request a computer analysis on Lichess and tap Update)</span></div>';
   if (mineN) h += '<div class="sub">' + n(mineN, 'game') + ' analysed on this device.</div>';
   if (!withEv.length) { el.innerHTML = h; return; }
+  h += lossHtml(withEv);
   h += '<div class="row" style="margin:6px 0">' + sel('gmk', min, [['blunder', 'Blunders'], ['mistake', 'Mistakes and blunders'], ['inaccuracy', 'Also inaccuracies']])
     + sel('gmp', ph, [['', 'Every phase'], ['opening', 'Opening'], ['middlegame', 'Middlegame'], ['endgame', 'Endgame']]) + '</div>';
   h += shown.map(({ g, ms }, gi) => '<div class="gmg"><div class="sub">' + dateText(g.t) + ' · ' + (g.c === 'w' ? 'White' : 'Black') + ' · ' + ({ w: 'won', d: 'draw', l: 'lost' })[g.res]
@@ -60,6 +61,20 @@ export function renderMistakes() {
       + m.tags.map(t => ' · ' + TAG[t]).join('') + '</span></div>').join('') + '</div>').join('')
     || '<div class="sub">None for this selection — nice.</div>';
   el.innerHTML = h;
+}
+
+// Where you lose points: the expected score your mistakes cost a game, by phase, speed and opening.
+let lpOpen = false;
+const pts = v => v ? v.toFixed(2).replace(/^0/, '') : '0';
+function lossHtml(games) {
+  const r = lossBreakdown(games), max = Math.max(0.01, ...r.phase.map(x => x.lost), ...r.speed.map(x => x.lost), ...r.opening.map(x => x.lost));
+  const row = (x, label) => '<div class="lprow"><span>' + esc(label || x.key) + ' <span class="sub">' + (x.games !== r.games ? n(x.games, 'game') + ' · ' : '') + n(x.mistakes, 'mistake') + '</span></span>'
+    + '<b>' + pts(x.lost) + '</b><i style="width:' + Math.round(100 * x.lost / max) + '%"></i></div>';
+  return '<details id="gmlp" class="lp"' + (lpOpen ? ' open' : '') + '><summary><b>Where you lose points</b> <span class="sub">' + pts(r.lost) + ' a game, from inaccuracies and worse</span></summary>'
+    + '<div class="sub">Points of expected score your mistakes cost per game (1 = a whole game).</div>'
+    + '<h5>By phase</h5>' + r.phase.map(x => row(x, x.key[0].toUpperCase() + x.key.slice(1))).join('') + row(r.time, '⏱ Short on time')
+    + (r.speed.length > 1 ? '<h5>By speed</h5>' + r.speed.map(x => row(x, x.key[0].toUpperCase() + x.key.slice(1))).join('') : '')
+    + '<h5>By opening</h5>' + r.opening.slice(0, 8).map(x => row(x)).join('') + '</details>';
 }
 
 // The evaluation over the game from your side (up = better for you); dots mark your mistakes.
@@ -155,5 +170,6 @@ $('#gm').onclick = e => {
   const r = e.target.closest('.gmr'); if (!r) return;
   const x = shown[+r.dataset.g]; if (x) gameAt(x.g, x.ms[+r.dataset.m].ply);
 };
+$('#gm').addEventListener('toggle', e => { if (e.target.id === 'gmlp') lpOpen = e.target.open; }, true);
 $('#gm').onchange = e => { if (e.target.id === 'gmk' || e.target.id === 'gmp') { S[e.target.id] = e.target.value; save(); renderMistakes(); } };
 document.addEventListener('click', e => { if (e.target.closest('#gmback') && A.cur) show(); });

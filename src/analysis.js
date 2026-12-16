@@ -109,3 +109,35 @@ export function gamePositions(m) {
   for (const san of m.split(' ')) { try { c.move(san); } catch (e) { break; } out.push(c.fen()); }
   return out;
 }
+
+/** An opening's family: "Sicilian Defense: Najdorf Variation" -> "Sicilian Defense". */
+export const openingFamily = name => (name || '').split(/[:,]/)[0].trim() || 'Unknown opening';
+
+/**
+ * Where you lose points, over analysed games: the expected score your mistakes (inaccuracies and
+ * worse) cost per game, by phase, opening, speed, and how much of it came when short on time.
+ * Rows: {key, games, mistakes, lost (points per game)}, the biggest losses first.
+ */
+export function lossBreakdown(games) {
+  const done = games.filter(g => g.ev && g.ev.length), N = done.length;
+  const rows = () => new Map(), add = (map, key, ms) => {
+    const r = map.get(key) || { key, games: 0, mistakes: 0, sum: 0 }; map.set(key, r);
+    r.games++; r.mistakes += ms.filter(m => m.kind !== 'inaccuracy').length; r.sum += ms.reduce((s, m) => s + m.drop / 2, 0);
+  };
+  const phase = { opening: { key: 'opening', games: N, mistakes: 0, sum: 0 }, middlegame: { key: 'middlegame', games: N, mistakes: 0, sum: 0 }, endgame: { key: 'endgame', games: N, mistakes: 0, sum: 0 } };
+  const opening = rows(), speed = rows(), clock = { key: 'short on time', games: N, mistakes: 0, sum: 0 };
+  let total = 0;
+  for (const g of done) {
+    const ms = gameMistakes(g, 'inaccuracy');
+    for (const m of ms) {
+      const p = phase[m.phase]; p.sum += m.drop / 2; if (m.kind !== 'inaccuracy') p.mistakes++;
+      if (m.tags.includes('time')) { clock.sum += m.drop / 2; if (m.kind !== 'inaccuracy') clock.mistakes++; }
+      total += m.drop / 2;
+    }
+    add(opening, openingFamily(g.op), ms);
+    add(speed, g.sp || 'unknown', ms);
+  }
+  const fin = r => ({ key: r.key, games: r.games, mistakes: r.mistakes, lost: r.games ? Math.round(100 * r.sum / r.games) / 100 : 0 });
+  const sorted = m => [...m.values()].map(fin).sort((a, b) => b.lost - a.lost || b.games - a.games);
+  return { games: N, lost: N ? Math.round(100 * total / N) / 100 : 0, phase: Object.values(phase).map(fin), opening: sorted(opening), speed: sorted(speed), time: fin(clock) };
+}

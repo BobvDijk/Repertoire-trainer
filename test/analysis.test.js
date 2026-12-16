@@ -88,3 +88,23 @@ test('engine results as evaluations from White, and the positions of a game', as
   assert.equal(ps.length, 4);
   assert.ok(ps[3].startsWith('rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b'));
 });
+
+test('where you lose points: per game, by phase, opening, speed and time trouble', async () => {
+  const { lossBreakdown, openingFamily, mateIn } = await import('../src/analysis.js');
+  assert.equal(openingFamily('Sicilian Defense: Najdorf Variation'), 'Sicilian Defense');
+  assert.equal(openingFamily(''), 'Unknown opening');
+  // the Italian game from above: 4.Nxe5? and 5.Nxf7?? (short on time), both in the opening
+  const g = { id: 'a', c: 'w', sp: 'blitz', op: 'Italian Game: Blackburne-Kostic Gambit', tc: [60, 0], m: 'e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+ Be2 Nf3#',
+    ev: [30, 25, 30, 30, 25, 120, -10, 80, -800, -900, -950, mateIn(-1), mateIn(-1), mateIn(-1)], ck: [60, 60, 59, 58, 57, 55, 40, 30, 8, 10, 8, 6, 5, 4] };
+  const clean = { id: 'b', c: 'w', sp: 'rapid', op: 'Queen\'s Gambit Declined', m: 'd4 d5 c4', ev: [20, 25, 20] };
+  const r = lossBreakdown([g, clean, { id: 'c', m: 'e4' }]);
+  assert.equal(r.games, 2);
+  // drops in win chance (-1..1) of 0.236 and 1.046: (0.236 + 1.046) / 2 = 0.64 points in that game, 0.32 a game
+  assert.equal(r.lost, 0.32);
+  assert.deepEqual(r.phase.map(p => [p.key, p.mistakes]), [['opening', 2], ['middlegame', 0], ['endgame', 0]]);
+  assert.deepEqual(r.opening.map(o => [o.key, o.games, o.mistakes]), [['Italian Game', 1, 2], ['Queen\'s Gambit Declined', 1, 0]]);
+  assert.deepEqual(r.speed.map(s => s.key), ['blitz', 'rapid']);
+  assert.equal(r.speed[1].lost, 0);
+  assert.equal(r.time.mistakes, 1);
+  assert.equal(r.time.lost, 0.26); // 1.046 / 2 over two games
+});

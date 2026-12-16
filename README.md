@@ -20,7 +20,8 @@ Data is stored on the device (localStorage). The app only goes online for the op
 - **Lichess game review**: finds where your games left your repertoire, plus a quiz on those positions.
 - **Mistakes in your games** (Games): blunders, mistakes and inaccuracies from Lichess's analysis, by
   phase, with time trouble and missed wins; tap one to see it on the board with a better move.
-  Games Lichess hasn't analysed can be analysed with Stockfish on the device.
+  Games Lichess hasn't analysed can be analysed with Stockfish on the device. **Where you lose points**
+  shows what your mistakes cost per game by phase, short on time, speed and opening.
 - **Puzzles from your games** (Train): the position before each of your mistakes and blunders; find a
   better move. The engine's move counts, and so does another move Stockfish finds about as good.
   Puzzles are reviewed on the same schedule as your repertoire moves. (Your games stay on the device
