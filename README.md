@@ -12,6 +12,9 @@ Data is stored on the device (localStorage). The app only goes online for the op
 - **Practice**: the app plays the opponent and you play your moves. 🔍 Look around pauses it, with
   everything from view mode (tree, book, explore, engine, Lichess), and takes you back to the same spot.
 - Repertoire tree view with transpositions.
+- Picks up where you left off: the chapter you were on, and in view modes the line and move (synced too,
+  so another device opens there until you start doing something on it).
+  Chapters are marked ⚪ White / ⚫ Black.
 - **Lichess game review**: finds where your games left your repertoire, plus a quiz on those positions.
 - Installable and works offline (service worker).
 - **Opening book** (Book tab): what Lichess players at your rating and above (or masters) play in a

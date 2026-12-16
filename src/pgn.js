@@ -95,7 +95,7 @@ export function chapterName(h, gi) {
  */
 export function buildLines(text, side, chapterOffset = 0, opts = {}) {
   let skipped = 0;
-  const chapters = [], lines = [], pre = side === 'b' ? '♚ ' : '♔ ';
+  const chapters = [], lines = [], pre = side === 'b' ? '⚫ ' : '⚪ ';
   splitGames(text).forEach((g, gi) => {
     const h = g.h, root = parseMoveTree(g.m);
     if (opts.mainOnly) skipped += pruneAlternatives(root, side, (h.FEN || '').split(' ')[1] === 'b' ? 'b' : 'w');
@@ -204,7 +204,7 @@ export function writePgn(lines, chapters, side) {
     const ls = lines.filter(l => l.g === gi && l.side === side);
     if (!ls.length) return;
     const h = { ...(ch.h || {}) };
-    if (!h.Event || h.Event === '?') h.Event = ls[0].cn || ch.name.replace(/^[♔♚] /, '');
+    if (!h.Event || h.Event === '?') h.Event = ls[0].cn || ch.name.replace(/^[♔♚⚪⚫] /, '');
     if (h.FEN && !h.SetUp) h.SetUp = '1';
     if (!h.Result) h.Result = '*';
     const f = (h.FEN || '').split(' ');
@@ -219,14 +219,14 @@ export const ADDED_CHAPTER = 'Added in the app';
 
 /**
  * Merge moves added in the app into one side's lines (before removals and transpositions).
- * adds: [{cn: chapter name without the ♔/♚ prefix, sans: moves from the chapter's start}].
+ * adds: [{cn: chapter name without the ⚪/⚫ prefix, sans: moves from the chapter's start}].
  * Each addition becomes a line in its chapter, right after the line it branches from (comments and
  * arrows of the shared moves come along). A line it extends is replaced; an addition that is
  * already part of a line changes nothing. Ids follow buildLines, so an export + re-import keeps
  * progress. Mutates and returns {lines, chapters} (chapter indexes start at chapterOffset).
  */
 export function addLines(r, adds, side, chapterOffset = 0) {
-  const pre = side === 'b' ? '♚ ' : '♔ ';
+  const pre = side === 'b' ? '⚫ ' : '⚪ ';
   const same = (a, b, n) => { for (let i = 0; i < n; i++) if (a[i] !== b[i]) return false; return true; };
   for (const a of adds || []) {
     if (!a || !a.sans || !a.sans.length) continue;

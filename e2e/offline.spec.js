@@ -7,7 +7,7 @@ test('works offline after the first visit', async ({ page, context }) => {
   await page.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator('#lname')).toHaveText('♔ Italian Game');
+  await expect(page.locator('#lname')).toHaveText('⚪ Italian Game');
   await expect(page.locator('#board .sq')).toHaveCount(64);
 });
 

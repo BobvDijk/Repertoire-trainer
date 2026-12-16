@@ -10,7 +10,7 @@ test('a new move becomes a line in its chapter, after the line it branches from'
   const r = build([{ cn: 'Italian', sans: ['e4', 'e5', 'Nf3', 'd6', 'd4'] }]);
   assert.deepEqual(sans(r.lines), ['e4 e5 Nf3 Nc6 Bc4', 'e4 e5 Nf3 d6 d4', 'd4 d5 c4']);
   const l = r.lines[1];
-  assert.equal(l.g, 0); assert.equal(l.name, '♔ Italian'); assert.equal(l.added, true);
+  assert.equal(l.g, 0); assert.equal(l.name, '⚪ Italian'); assert.equal(l.added, true);
   assert.deepEqual(l.cm, ['', '', '', 'main', '', ''], 'comments of the shared moves come along');
   assert.deepEqual(r.chapters.map(c => c.count), [2, 1]);
 });
@@ -33,7 +33,7 @@ test('ids match a re-import of the export, so progress is kept', () => {
 
 test('moves for a chapter that is no longer in the PGN get a chapter of their own', () => {
   const r = build([{ cn: 'Gone', sans: ['c4', 'e5'] }]);
-  assert.deepEqual(r.chapters.map(c => [c.name, c.count]), [['♔ Italian', 1], ['♔ QG', 1], ['♔ ' + ADDED_CHAPTER, 1]]);
+  assert.deepEqual(r.chapters.map(c => [c.name, c.count]), [['⚪ Italian', 1], ['⚪ QG', 1], ['⚪ ' + ADDED_CHAPTER, 1]]);
   assert.equal(r.lines[2].g, 2);
   assert.match(writePgn(r.lines, r.chapters, 'w'), /\[Event "Added in the app"\]\n\[Result "\*"\]\n\n1\. c4 e5 \*/);
 });

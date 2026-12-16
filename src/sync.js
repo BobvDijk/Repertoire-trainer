@@ -5,7 +5,7 @@
 // Documents (key -> value):
 //   pgn-w, pgn-b  the stored White / Black PGN text            -> newest change wins
 //   state         settings, import options, removed moves, Lichess accounts -> newest change wins
-//   progress      seen lines, seen positions, Smart review data, saved evaluations -> merged
+//   progress      seen lines, seen positions, Smart review data, saved evaluations, where you were -> merged
 // On the server each document is {t: changed-at ms, by: device id, json: JSON of the value}.
 
 export const SYNC_KEYS = ['pgn-w', 'pgn-b', 'state', 'progress'];
@@ -22,16 +22,18 @@ export function mergeProgress(a, b) {
   const A = { seen: [], pos: [], edges: {}, resetAt: 0, ...(a || {}) };
   const B = { seen: [], pos: [], edges: {}, resetAt: 0, ...(b || {}) };
   const evals = mergeEvals(A.evals, B.evals); // saved engine evaluations aren't progress: never reset
+  // where you were last ({c, id, mi, t}): the most recent one, whatever the resets
+  const at = !A.at ? B.at : !B.at ? A.at : B.at.t > A.at.t ? B.at : A.at, AT = at ? { at } : {};
   if (A.resetAt !== B.resetAt) {
     const w = A.resetAt > B.resetAt ? A : B;
-    return { seen: [...new Set(w.seen)].sort(), pos: [...new Set(w.pos)].sort(), edges: { ...w.edges }, resetAt: w.resetAt, evals };
+    return { seen: [...new Set(w.seen)].sort(), pos: [...new Set(w.pos)].sort(), edges: { ...w.edges }, resetAt: w.resetAt, evals, ...AT };
   }
   const edges = { ...A.edges };
   for (const [k, e] of Object.entries(B.edges)) if (!edges[k] || e[1] > edges[k][1]) edges[k] = e;
   return {
     seen: [...new Set([...A.seen, ...B.seen])].sort(),
     pos: [...new Set([...A.pos, ...B.pos])].sort(),
-    edges, resetAt: A.resetAt, evals,
+    edges, resetAt: A.resetAt, evals, ...AT,
   };
 }
 
@@ -46,7 +48,7 @@ export function mergeEvals(a, b) {
 const sorted = o => Object.keys(o || {}).sort().map(k => [k, o[k]]);
 const canon = p => {
   const m = mergeProgress(p, p);
-  return json([m.seen, m.pos, sorted(m.edges), m.resetAt, sorted(m.evals)]);
+  return json([m.seen, m.pos, sorted(m.edges), m.resetAt, sorted(m.evals), m.at || null]);
 };
 export const sameProgress = (a, b) => canon(a) === canon(b);
 

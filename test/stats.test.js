@@ -32,7 +32,7 @@ test('progressStats counts your own moves once, in total and per chapter', () =>
   recordReview(e, edgeKeys(ls[0])[3], NOW - 10 * H);               // 2.Nf3 due again
   const s = progressStats(ls, r.chapters, e, NOW);
   assert.deepEqual(s.total, { known: 0, learning: 1, due: 1, new: 4, all: 6 });
-  assert.deepEqual(s.chapters.map(c => [c.name, c.learning, c.due, c.new, c.all]), [['♔ Italian', 1, 1, 2, 4], ['♔ QG', 0, 0, 2, 2]]);
+  assert.deepEqual(s.chapters.map(c => [c.name, c.learning, c.due, c.new, c.all]), [['⚪ Italian', 1, 1, 2, 4], ['⚪ QG', 0, 0, 2, 2]]);
 });
 
 test('mistakes are counted; weakMoves lists your most-missed moves first', () => {

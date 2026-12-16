@@ -60,7 +60,7 @@ test('chapterName falls back from Event to players to index', () => {
 test('buildLines produces one line per leaf with chapter info, comments and FEN', () => {
   const pgn = '[Event "Ch1"]\n\n1. e4 {c1} e5 (1... c5) *\n\n[Event "Ch2"]\n[FEN "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"]\n\n1... e5 *\n\n[Event "Empty"]\n\n*\n';
   const { chapters, lines } = buildLines(pgn, 'b', 3);
-  assert.deepEqual(chapters.map(c => [c.name, c.count]), [['♚ Ch1', 2], ['♚ Ch2', 1]]);
+  assert.deepEqual(chapters.map(c => [c.name, c.count]), [['⚫ Ch1', 2], ['⚫ Ch2', 1]]);
   assert.equal(lines.length, 3);
   assert.deepEqual(lines.map(l => l.g), [3, 3, 4]);
   assert.deepEqual(lines[0].sans, ['e4', 'e5']);

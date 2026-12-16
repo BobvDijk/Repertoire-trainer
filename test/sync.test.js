@@ -137,3 +137,12 @@ test('saved evaluations: the deeper one wins, and a progress reset keeps them', 
   assert.deepEqual(mergeProgress(old, reset).evals, { p: e1, q: e2 });
   assert.ok(!sameProgress({ evals: { p: e1 } }, { evals: {} }), 'a new evaluation is a change worth syncing');
 });
+
+test('mergeProgress keeps the most recent place you were, also across a reset', () => {
+  const a = { at: { c: null, id: 'l1', mi: 3, t: 100 } }, b = { at: { c: 'x', id: 'l2', mi: 1, t: 200 }, resetAt: 5 };
+  assert.deepEqual(mergeProgress(a, b).at, b.at);
+  assert.deepEqual(mergeProgress(b, a).at, b.at);
+  assert.deepEqual(mergeProgress(a, {}).at, a.at);
+  assert.equal('at' in mergeProgress({}, {}), false);
+  assert.equal(sameProgress(a, b), false);
+});
