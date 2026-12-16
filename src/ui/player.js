@@ -13,6 +13,7 @@ import { speak, thump, unlockAudio } from '../effects.js';
 import { stopEngine } from '../engine.js';
 import { treeSync } from './tree.js';
 import { secRefresh } from './sections.js';
+import { previewStep } from './mistakes.js';
 
 /* ---------- line selection ---------- */
 function startIdx(l) { const k = posKeys(l); for (let i = 1; i <= l.n; i++) if (!seenPos.has(k[i])) return i - 1; return -1; }
@@ -180,7 +181,9 @@ export async function setPlay(v) {
     if (!v && A.wake) { A.wake.release(); A.wake = null; }
   } catch (e) { /* wake lock refused */ }
 }
-export function step(d) { const w = A.playing, o = A.mi; A.mi = Math.max(0, Math.min(A.cur.n, A.mi + d)); show(A.mi === o + 1); if (w) tick(); }
+export function step(d) {
+  if (A.preview && previewStep(d)) return; // a game is on the board (Games)
+  const w = A.playing, o = A.mi; A.mi = Math.max(0, Math.min(A.cur.n, A.mi + d)); show(A.mi === o + 1); if (w) tick(); }
 
 /* ---------- controls ---------- */
 $('#pp').onclick = () => { if (!A.playing && A.mi >= A.cur.n && A.cur.n === 0) return; setPlay(!A.playing); };

@@ -22,8 +22,20 @@ test('Games: mistakes from Lichess analysis, shown on the board', async ({ page,
   await expect(page.locator('#note')).toContainText('4.Nxe5? mistake: better was Nxd4');
   await expect(page.locator('#ov line, #ov path')).not.toHaveCount(0);           // red and green arrows
   await expect(page.locator('#note a')).toHaveAttribute('href', 'https://lichess.org/an1/white#6');
+  // step through the game with ▶ / ◀ and the arrow keys
+  await page.click('#sf');
+  await expect(page.locator('#note')).toContainText('4.Nxe5 · −0.1 for you');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#note')).toContainText('5.Nxf7?? blunder');
+  await page.click('#sb'); await page.click('#sb');
+  await expect(page.locator('#note')).toContainText('4.Nxe5? mistake');
+  // the evaluation graph: tap near the start
+  await page.locator('#gm .gmgraph').first().click({ position: { x: 2, y: 22 } });
+  await expect(page.locator('#note')).toContainText('Start of the game');
   await page.click('#gmback');
   await expect(page.locator('#note')).toBeHidden();
+  await page.click('#sf');
+  await expect(page.locator('#mv span.on')).toHaveText('e4');                    // ▶ steps the line again
 
   await page.selectOption('#gmk', 'blunder');
   await expect(gm.locator('.gmr')).toHaveCount(1);

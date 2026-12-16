@@ -208,3 +208,7 @@ body:not([data-sec="games"]) #gm,body.quizon #gm{display:none}
 .gmr{padding:5px 6px;margin:2px 0;border-radius:6px;cursor:pointer;border-left:3px solid transparent}
 .gmr:hover{background:var(--hl)}
 .gmr.k-blunder{border-left-color:#c95a4a}.gmr.k-mistake{border-left-color:#e0a030}.gmr.k-inaccuracy{border-left-color:#5b8fd9}
+.gmgraph{display:block;width:100%;height:44px;margin:4px 0;cursor:pointer;background:var(--hl);border-radius:4px}
+.gmgraph line{stroke:var(--bd);stroke-width:1;vector-effect:non-scaling-stroke}
+.gmgraph polyline{fill:none;stroke:var(--tx);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.gmgraph line.dot{stroke-width:7;stroke-linecap:round}.gmgraph .k-blunder{stroke:#c95a4a}.gmgraph .k-mistake{stroke:#e0a030}.gmgraph .k-inaccuracy{stroke:#5b8fd9}

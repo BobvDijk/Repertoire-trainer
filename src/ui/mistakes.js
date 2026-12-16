@@ -4,7 +4,7 @@ import { $, S, save, esc, note } from './dom.js';
 import { A } from './state.js';
 import { RV, rvStore } from './games.js';
 import { drawBoard, drawArrows, show } from './player.js';
-import { gameMistakes, mistakeSummary, mateOf, isMate, toWhite, gamePositions } from '../analysis.js';
+import { gameMistakes, mistakeSummary, mateOf, isMate, toWhite, gamePositions, winChance, cpOf } from '../analysis.js';
 import { analyse, gameOverText } from '../engine.js';
 import { parseLichessGames, gameKey } from '../review.js';
 import { Chess } from '../../vendor/chess.mjs';
@@ -54,6 +54,7 @@ export function renderMistakes() {
   h += shown.map(({ g, ms }, gi) => '<div class="gmg"><div class="sub">' + dateText(g.t) + ' · ' + (g.c === 'w' ? 'White' : 'Black') + ' · ' + ({ w: 'won', d: 'draw', l: 'lost' })[g.res]
       + (g.op ? ' · ' + esc(g.op) : '') + (g.acc !== undefined ? ' · accuracy ' + g.acc + '%' : '')
       + ' · <a href="https://lichess.org/' + esc(g.id) + '/' + (g.c === 'w' ? 'white' : 'black') + '" target="_blank" rel="noopener">game</a></div>'
+    + graph(g, gi)
     + ms.map((m, mi) => '<div class="gmr k-' + m.kind + '" data-g="' + gi + '" data-m="' + mi + '"><b>' + moveNo(m.ply, m.san) + SIGN[m.kind] + '</b> <span class="sub">'
       + m.kind + ' · ' + m.phase + (m.best ? ' · better ' + esc(m.best) : '') + ' · ' + evalText(m.before, g.c) + ' → ' + evalText(m.after, g.c)
       + m.tags.map(t => ' · ' + TAG[t]).join('') + '</span></div>').join('') + '</div>').join('')
@@ -61,16 +62,41 @@ export function renderMistakes() {
   el.innerHTML = h;
 }
 
-// Show a mistake on the board: the position before your move, your move in red, a better one in green.
-function preview(g, m) {
-  const c = new Chess(m.fen), mv = c.move(m.san); c.undo();
-  let best = null; if (m.best) { best = c.move(m.best); c.undo(); }
-  A.flip = g.c === 'b'; drawBoard(m.fen, null); A.preview = true;
-  drawArrows('R' + mv.from + mv.to + (best ? ',G' + best.from + best.to : ''));
-  note('<b>' + moveNo(m.ply, m.san) + SIGN[m.kind] + '</b> ' + m.kind + (m.best ? ': better was <b>' + esc(m.best) + '</b>' : '') + ' (' + evalText(m.before, g.c) + ' → ' + evalText(m.after, g.c) + ' for you). '
-    + '<a href="https://lichess.org/' + esc(g.id) + '/' + (g.c === 'w' ? 'white' : 'black') + '#' + m.ply + '" target="_blank" rel="noopener">Open on Lichess</a>'
+// The evaluation over the game from your side (up = better for you); dots mark your mistakes.
+function graph(g, gi) {
+  const ev = g.ev || [], N = ev.length; if (N < 2) return '';
+  const s = g.c === 'b' ? -1 : 1, y = e => (50 - 46 * winChance(s * cpOf(e))).toFixed(1);
+  const pts = ev.map((e, i) => (i + 1) + ',' + y(e)).join(' ');
+  const dots = gameMistakes(g).map(m => '<line class="dot k-' + m.kind + '" x1="' + (m.ply + 1) + '" x2="' + (m.ply + 1) + '" y1="' + y(m.after) + '" y2="' + y(m.after) + '"/>').join('');
+  return '<svg class="gmgraph" data-g="' + gi + '" viewBox="0 0 ' + (N + 1) + ' 100" preserveAspectRatio="none" aria-label="Evaluation over the game">'
+    + '<line x1="0" y1="50" x2="' + (N + 1) + '" y2="50"/><polyline points="' + pts + '"/>' + dots + '</svg>';
+}
+
+// Look at a game on the board: the position after k moves; ◀ ▶ (and the arrow keys) step through it.
+// At one of your mistakes: your move in red, a better one in green.
+let PV = null; // {g, ps: positions, sans, ms: mistakes by ply, k}
+function gameAt(g, k) {
+  if (!PV || PV.g !== g) PV = { g, ps: gamePositions(g.m), sans: g.m.split(' '), ms: new Map(gameMistakes(g).map(m => [m.ply, m])) };
+  k = Math.max(0, Math.min(PV.ps.length - 1, k)); PV.k = k;
+  const fen = PV.ps[k], c = new Chess(PV.ps[Math.max(0, k - 1)]);
+  let last = null; if (k > 0) { try { last = c.move(PV.sans[k - 1]); } catch (e) { /* not legal */ } }
+  A.flip = g.c === 'b'; drawBoard(fen, last); A.preview = PV;
+  const m = PV.ms.get(k), ev = g.ev && k > 0 ? g.ev[k - 1] : null;
+  let h;
+  if (m) {
+    const b = new Chess(fen), mv = b.move(m.san); b.undo();
+    let best = null; if (m.best) { try { best = b.move(m.best); } catch (e) { /* not legal */ } }
+    drawArrows('R' + mv.from + mv.to + (best ? ',G' + best.from + best.to : ''));
+    h = '<b>' + moveNo(m.ply, m.san) + SIGN[m.kind] + '</b> ' + m.kind + (m.best ? ': better was <b>' + esc(m.best) + '</b>' : '') + ' (' + evalText(m.before, g.c) + ' → ' + evalText(m.after, g.c) + ' for you).';
+  } else {
+    drawArrows('');
+    h = k ? '<b>' + moveNo(k - 1, PV.sans[k - 1]) + '</b>' + (ev !== null && ev !== undefined ? ' · ' + evalText(ev, g.c) + ' for you' : '') : 'Start of the game';
+  }
+  note(h + ' <span class="sub">(◀ ▶ to step)</span> <a href="https://lichess.org/' + esc(g.id) + '/' + (g.c === 'w' ? 'white' : 'black') + '#' + k + '" target="_blank" rel="noopener">Open on Lichess</a>'
     + ' <button id="gmback" ' + small + '>Back to your line</button>');
 }
+/** ◀ ▶ while a game is on the board. Returns false when no game is shown. */
+export function previewStep(d) { if (!PV || A.preview !== PV) return false; gameAt(PV.g, PV.k + d); return true; }
 
 // Games analysed on Lichess since they were fetched: get their evaluations (one request, newest first).
 async function update() {
@@ -124,8 +150,10 @@ $('#gm').onclick = e => {
   if (e.target.closest('#gmup')) { update(); return; }
   if (e.target.closest('#gman')) { analyseGames(); return; }
   if (e.target.closest('#gmstop')) { stopAnalysis(); return; }
+  const gr = e.target.closest('.gmgraph');
+  if (gr) { const x = shown[+gr.dataset.g], b = gr.getBoundingClientRect(), N = x.g.ev.length + 1; gameAt(x.g, Math.round((e.clientX - b.left) / b.width * N)); return; }
   const r = e.target.closest('.gmr'); if (!r) return;
-  const x = shown[+r.dataset.g]; if (x) preview(x.g, x.ms[+r.dataset.m]);
+  const x = shown[+r.dataset.g]; if (x) gameAt(x.g, x.ms[+r.dataset.m].ply);
 };
 $('#gm').onchange = e => { if (e.target.id === 'gmk' || e.target.id === 'gmp') { S[e.target.id] = e.target.value; save(); renderMistakes(); } };
 document.addEventListener('click', e => { if (e.target.closest('#gmback') && A.cur) show(); });
