@@ -22,8 +22,8 @@ Each milestone ships as one or more pull requests.
 ## M1 · Game analysis
 - [x] Fetch your Lichess games with evaluations (`evals`) and clock times (`clocks`); Update from Lichess
       for games analysed there later.
-- [ ] Games without Lichess analysis: analyse them with Stockfish on the device, in the background,
-      a few at a time, and keep the results.
+- [x] Games without Lichess analysis: analyse them with Stockfish on the device (Analyse on this
+      device, while Games is open), and keep the results.
 - [x] Find inaccuracies, mistakes and blunders (by the drop in winning chances, like Lichess) and tag
       them: phase (opening / middlegame / endgame), short on time, a win let go, a missed mate.
       Shown in Games, on the board with your move and a better one.

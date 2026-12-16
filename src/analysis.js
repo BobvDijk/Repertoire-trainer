@@ -90,3 +90,22 @@ export function fromLichessAnalysis(analysis) {
   while (ev.length && ev[ev.length - 1] === null) ev.pop();
   return { ev, bs };
 }
+
+/**
+ * An engine result for the position after `ply` plies ({kind: 'cp'|'mate', value} from the side to
+ * move) as an evaluation from White's side. A finished game: pass over = 'mate' | 'draw'.
+ */
+export function toWhite(info, ply, over) {
+  const white = ply % 2 === 0; // White to move after an even number of plies
+  if (over === 'mate') return white ? -MATE : MATE; // the side to move is mated
+  if (over === 'draw') return 0;
+  const v = white ? info.value : -info.value;
+  return info.kind === 'mate' ? mateIn(v || (white ? -1 : 1)) : v;
+}
+
+/** The positions of a game (start, then after each move), for analysing it. */
+export function gamePositions(m) {
+  const c = new Chess(), out = [c.fen()];
+  for (const san of m.split(' ')) { try { c.move(san); } catch (e) { break; } out.push(c.fen()); }
+  return out;
+}

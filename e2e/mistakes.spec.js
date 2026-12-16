@@ -46,7 +46,7 @@ test('games analysed on Lichess later are updated on request', async ({ page, co
   await page.click('#secg');
   await page.fill('#rvu', 'Bob'); await page.click('#rvadd');
   await expect(page.locator('#gm')).toContainText('Lichess analysed 0 of your last 1 game.');
-  await expect(page.locator('#gm')).toContainText('Request a computer analysis');
+  await expect(page.locator('#gm')).toContainText('request a computer analysis on Lichess and tap Update');
   await page.click('#gmup');
   await expect(page.locator('#gm .gmr')).toHaveCount(2);
   expect(posted).toEqual(['an1']);
@@ -64,4 +64,21 @@ test.describe('small phone', () => {
     expect(await reallyVisible(page, '#board')).toBe(true);
     expect(await reallyVisible(page, '#note')).toBe(true);
   });
+});
+
+test('games Lichess has not analysed can be analysed on this device', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  // Bob has Black and walks into the scholar's mate: 3…Nf6?? 4.Qxf7#
+  await fakeLichess(context, { Bob: [{ id: 'sm', t: 3000, moves: 'e4 e5 Qh5 Nc6 Bc4 Nf6 Qxf7#', white: false, winner: 'white' }] });
+  await loadSample(page);
+  await page.click('#secg');
+  await page.fill('#rvu', 'Bob'); await page.click('#rvadd');
+  await expect(page.locator('#gm')).toContainText('1 game without analysis.');
+  await page.click('#gman');
+  await expect(page.locator('#gm .gmr')).toHaveText([/3…Nf6\?\?\s*blunder · opening · better (g6|Qe7|Qf6) · .* → #−1/], { timeout: 60_000 });
+  await expect(page.locator('#gm')).toContainText('1 game analysed on this device.');
+  await expect(page.locator('#gman')).toHaveCount(0);
+  // kept: after reopening the app it's still there, without analysing again
+  await page.reload(); await page.click('#secg');
+  await expect(page.locator('#gm .gmr')).toHaveCount(1);
 });

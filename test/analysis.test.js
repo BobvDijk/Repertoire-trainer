@@ -76,3 +76,15 @@ test('evaluations and clocks are kept for the newest games only', () => {
   assert.deepEqual(kept.map(g => !!g.ev), [true, true, false]);
   assert.deepEqual(trimDetail(kept, 1).map(g => !!g.ck), [true, false, false]);
 });
+
+test('engine results as evaluations from White, and the positions of a game', async () => {
+  const { toWhite, gamePositions } = await import('../src/analysis.js');
+  assert.equal(toWhite({ kind: 'cp', value: 30 }, 0), 30);            // White to move
+  assert.equal(toWhite({ kind: 'cp', value: 30 }, 1), -30);           // Black to move, Black better
+  assert.equal(mateOf(toWhite({ kind: 'mate', value: 2 }, 1)), -2);   // Black mates in 2
+  assert.equal(mateOf(toWhite({ kind: 'mate', value: -3 }, 0)), -3);  // White gets mated in 3
+  assert.ok(toWhite(null, 3, 'mate') > 0 && toWhite(null, 4, 'mate') < 0 && toWhite(null, 5, 'draw') === 0);
+  const ps = gamePositions('e4 e5 Nf3');
+  assert.equal(ps.length, 4);
+  assert.ok(ps[3].startsWith('rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b'));
+});

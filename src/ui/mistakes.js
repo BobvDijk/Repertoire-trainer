@@ -4,7 +4,8 @@ import { $, S, save, esc, note } from './dom.js';
 import { A } from './state.js';
 import { RV, rvStore } from './games.js';
 import { drawBoard, drawArrows, show } from './player.js';
-import { gameMistakes, mistakeSummary, mateOf, isMate } from '../analysis.js';
+import { gameMistakes, mistakeSummary, mateOf, isMate, toWhite, gamePositions } from '../analysis.js';
+import { analyse, gameOverText } from '../engine.js';
 import { parseLichessGames, gameKey } from '../review.js';
 import { Chess } from '../../vendor/chess.mjs';
 
@@ -13,6 +14,9 @@ const TAG = { time: '⏱ short on time', win: 'let a win go', mate: 'missed a ma
 const RECENT = 50; // games looked at (newest first)
 const small = 'style="padding:3px 10px;min-height:0;font-size:13px"';
 let shown = []; // [{g, ms}] as listed
+// Analysing on this device: {stop, n, of, ply, plies} while it runs
+let AN = null;
+export const AN_MS = 250; // thinking time per position
 
 /** An evaluation from your side: "+1.2", "−0.4", "#3", "#−2". */
 export function evalText(e, c) {
@@ -39,10 +43,12 @@ export function renderMistakes() {
     + (withEv.length ? ': ' + n(s.blunder, 'blunder') + ', ' + n(s.mistake, 'mistake') + ', ' + n(s.inaccuracy, 'inaccuracy', 'inaccuracies')
       + ' (opening ' + s.phase.opening + ' · middlegame ' + s.phase.middlegame + ' · endgame ' + s.phase.endgame + (s.time ? ' · ' + s.time + ' short on time' : '') + ').' : '.')
     + ' <button id="gmup" ' + small + '>Update from Lichess</button></div>';
-  if (!withEv.length) {
-    h += '<div class="sub" style="margin-top:6px">Lichess includes evaluations for games that were analysed there: open a game on Lichess and choose “Request a computer analysis”, then tap Update. Analysing games on this device is coming next.</div>';
-    el.innerHTML = h; return;
-  }
+  const todo = recent.length - withEv.length, mineN = withEv.filter(g => g.es === 'sf').length;
+  if (AN) h += '<div class="row" style="margin:6px 0"><span class="sub">Analysing game ' + AN.n + ' of ' + AN.of + (AN.plies ? ' (move ' + Math.ceil(Math.max(1, AN.ply) / 2) + ' of ' + Math.ceil(AN.plies / 2) + ')' : '') + '…</span><button id="gmstop" ' + small + '>Stop</button></div>';
+  else if (todo) h += '<div class="sub" style="margin:6px 0">' + n(todo, 'game') + ' without analysis. <button id="gman" class="p" ' + small + '>Analyse on this device</button>'
+    + ' <span>(Stockfish, about ' + Math.round(AN_MS * 80 / 1000) + ' s a game; or request a computer analysis on Lichess and tap Update)</span></div>';
+  if (mineN) h += '<div class="sub">' + n(mineN, 'game') + ' analysed on this device.</div>';
+  if (!withEv.length) { el.innerHTML = h; return; }
   h += '<div class="row" style="margin:6px 0">' + sel('gmk', min, [['blunder', 'Blunders'], ['mistake', 'Mistakes and blunders'], ['inaccuracy', 'Also inaccuracies']])
     + sel('gmp', ph, [['', 'Every phase'], ['opening', 'Opening'], ['middlegame', 'Middlegame'], ['endgame', 'Endgame']]) + '</div>';
   h += shown.map(({ g, ms }, gi) => '<div class="gmg"><div class="sub">' + dateText(g.t) + ' · ' + (g.c === 'w' ? 'White' : 'Black') + ' · ' + ({ w: 'won', d: 'draw', l: 'lost' })[g.res]
@@ -85,8 +91,39 @@ async function update() {
   } catch (e) { renderMistakes(); $('#gm .sub').insertAdjacentHTML('beforeend', ' <span>Could not update: ' + esc(e.message) + '.</span>'); }
 }
 
+// Analyse the recent games Lichess hasn't, newest first, one position at a time. Only while Games is
+// open: the engine is shared with ⚖ Evaluate.
+async function analyseGames() {
+  if (AN) return;
+  const queue = RV.games.filter(g => !RV.af || g.a === RV.af).slice(0, RECENT).filter(g => !(g.ev && g.ev.length));
+  AN = { stop: false, n: 0, of: queue.length, ply: 0, plies: 0 }; renderMistakes();
+  try {
+    for (const g of queue) {
+      if (AN.stop || S.sec !== 'games') break;
+      AN.n++;
+      const ps = gamePositions(g.m), ev = [], bs = {};
+      AN.plies = ps.length - 1;
+      for (let k = 0; k < ps.length && !AN.stop && S.sec === 'games'; k++) {
+        AN.ply = k; if (k % 4 === 0) renderMistakes();
+        const over = gameOverText(ps[k]), end = over === 'Checkmate' ? 'mate' : over ? 'draw' : null;
+        let info = null;
+        for (let tries = 0; !end && !info && tries < 5 && !AN.stop; tries++) info = await analyse(ps[k], { ms: AN_MS }); // null: interrupted, try again
+        if (!end && !info) break;
+        if (k > 0) ev.push(toWhite(info, k, end));
+        if (info && info.pv && info.pv[0] && k < ps.length - 1) bs[k] = info.pv[0];
+      }
+      if (ev.length !== ps.length - 1) break; // stopped halfway: keep nothing for this game
+      Object.assign(g, { ev, bs, es: 'sf' }); rvStore();
+    }
+  } catch (e) { AN = null; renderMistakes(); $('#gm .sub').insertAdjacentHTML('beforeend', ' <span>Stockfish could not run: ' + esc(e.message) + '.</span>'); return; }
+  AN = null; renderMistakes();
+}
+export function stopAnalysis() { if (AN) AN.stop = true; }
+
 $('#gm').onclick = e => {
   if (e.target.closest('#gmup')) { update(); return; }
+  if (e.target.closest('#gman')) { analyseGames(); return; }
+  if (e.target.closest('#gmstop')) { stopAnalysis(); return; }
   const r = e.target.closest('.gmr'); if (!r) return;
   const x = shown[+r.dataset.g]; if (x) preview(x.g, x.ms[+r.dataset.m]);
 };

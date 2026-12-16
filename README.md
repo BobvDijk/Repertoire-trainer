@@ -20,6 +20,7 @@ Data is stored on the device (localStorage). The app only goes online for the op
 - **Lichess game review**: finds where your games left your repertoire, plus a quiz on those positions.
 - **Mistakes in your games** (Games): blunders, mistakes and inaccuracies from Lichess's analysis, by
   phase, with time trouble and missed wins; tap one to see it on the board with a better move.
+  Games Lichess hasn't analysed can be analysed with Stockfish on the device.
 - Installable and works offline (service worker).
 - **Opening book** (Book tab): what Lichess players at your rating and above (or masters) play in a
   position, with results; add moves to your repertoire from it, or all common opponent replies at once.
