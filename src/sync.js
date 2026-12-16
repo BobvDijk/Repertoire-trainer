@@ -7,11 +7,14 @@
 //   state         settings, import options, removed moves, Lichess accounts -> newest change wins
 //   progress      seen lines, seen positions, cards (spaced repetition, as "edges"), where you were -> merged
 //   evals         saved engine evaluations per position -> merged (the deeper one wins)
+//   notes         your notes and plans per position -> merged (per position the newest change wins)
 // Evaluations used to travel inside progress, and still do until this device has stored an evals
 // document (older Firestore rules don't allow it), so devices on older versions keep getting them.
 // On the server each document is {t: changed-at ms, by: device id, json: JSON of the value}.
 
-export const SYNC_KEYS = ['pgn-w', 'pgn-b', 'state', 'progress', 'evals'];
+import { mergeNotes, sameNotes } from './notes.js';
+
+export const SYNC_KEYS = ['pgn-w', 'pgn-b', 'state', 'progress', 'evals', 'notes'];
 export const MAX_DOC = 900_000; // Firestore allows 1 MiB per document
 
 const json = v => JSON.stringify(v);
@@ -56,7 +59,7 @@ const canon = p => {
 export const sameProgress = (a, b) => canon(a) === canon(b);
 export const sameEvals = (a, b) => json(sorted(a)) === json(sorted(b));
 // Documents that are merged both ways rather than taken over whole: [merge, same]
-const MERGED = { progress: [mergeProgress, sameProgress], evals: [mergeEvals, sameEvals] };
+const MERGED = { progress: [mergeProgress, sameProgress], evals: [mergeEvals, sameEvals], notes: [mergeNotes, sameNotes] };
 
 /**
  * What to do with one document. local = {v, t} (t = when it last changed on this device, 0 if

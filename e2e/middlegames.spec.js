@@ -34,3 +34,43 @@ test.describe('small phone', () => {
     await expect(page.locator('#mid')).toBeVisible();
   });
 });
+
+test('a plan on a position: written in Middlegames, shown with the moves, reviewed in Train', async ({ page }) => {
+  await loadPgn(page, PGN);
+  await page.click('#tabg');
+  await page.locator('#mid .midg summary', { hasText: 'French' }).click();
+  await page.locator('#mid .midg', { hasText: 'French' }).locator('.midr').click();
+  await expect(page.locator('#big')).toHaveText('4. c3');
+  await page.fill('#ntx', 'Kingside space: f4–f5. Watch the d4 pawn.');
+  await page.click('#ntsave');
+  await expect(page.locator('#ntst')).toHaveText('Saved.');
+  await expect(page.locator('#mid .midn')).toContainText('📝 Kingside space');
+  await expect(page.locator('#cm')).toContainText('📝 Kingside space: f4–f5.');
+  await page.click('#sb');                                                      // another position: its own (empty) note
+  await expect(page.locator('#ntx')).toHaveValue('');
+  await page.click('#sf');
+  await expect(page.locator('#ntx')).toHaveValue('Kingside space: f4–f5. Watch the d4 pawn.');
+
+  await page.click('#sect');
+  await expect(page.locator('#train')).toContainText('Middlegame plans1 due of 1');
+  await page.click('#pngo');
+  await expect(page.locator('#pn')).toContainText('you’re White. Think of your plan here');
+  await expect(page.locator('#board [data-s="e5"] svg')).toHaveCount(1);         // the French chain
+  await expect(page.locator('#pr')).toBeHidden();
+  await page.click('#pnshow');
+  await expect(page.locator('#pn .pnx')).toHaveText('Kingside space: f4–f5. Watch the d4 pawn.');
+  await page.click('#pnok');
+  await page.click('#pnnext');
+  await expect(page.locator('#pn.on')).toHaveCount(0);
+  await expect(page.locator('#train')).toContainText('0 due of 1');
+  await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('rp-edges')) || {})[Object.keys(JSON.parse(localStorage.getItem('rp-notes')))[0] && 'plan:' + Object.keys(JSON.parse(localStorage.getItem('rp-notes')))[0]])).toEqual([1, expect.any(Number)]);
+
+  // clearing the note removes its card
+  await page.click('#secr'); await page.click('#tabg');
+  await page.locator('#mid .midg', { hasText: 'French' }).locator('.midr').click();
+  await expect(page.locator('#ntx')).toHaveValue(/Kingside/);
+  await page.fill('#ntx', ''); await page.click('#ntsave');
+  await expect(page.locator('#ntst')).toHaveText('Note removed.');
+  await page.click('#sect');
+  await expect(page.locator('#train')).toContainText('Middlegame plans: none yet');
+});

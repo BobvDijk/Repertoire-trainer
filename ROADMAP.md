@@ -36,7 +36,7 @@ Each milestone ships as one or more pull requests.
 ## M3 · Middlegames from the repertoire
 - [x] Where your lines end, grouped by opening and by pawn structure (IQP, Carlsbad, Maroczy, ...).
 - [x] What's played next there (Lichess explorer) and master games from those positions.
-- [ ] Your own notes and plans per position (synced), and "what's the plan?" cards.
+- [x] Your own notes and plans per position (synced), and "what's the plan?" cards.
 - [ ] Play the position out against **Maia** (human-like, at a rating you pick; runs in the browser
       with ONNX Runtime Web, downloaded on first use) or Stockfish. Check the weights' licence first.
 

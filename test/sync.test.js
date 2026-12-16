@@ -127,7 +127,7 @@ test('documents larger than Firestore allows are not uploaded', async () => {
   s.stop();
 });
 
-test('keys', () => assert.deepEqual(SYNC_KEYS, ['pgn-w', 'pgn-b', 'state', 'progress', 'evals']));
+test('keys', () => assert.deepEqual(SYNC_KEYS, ['pgn-w', 'pgn-b', 'state', 'progress', 'evals', 'notes']));
 
 test('saved evaluations: the deeper one wins, and a progress reset keeps them', () => {
   const e1 = { k: 'cp', v: 20, d: 14, pv: ['e2e4'] }, e2 = { k: 'cp', v: 35, d: 20, pv: ['d2d4'] };

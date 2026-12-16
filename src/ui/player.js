@@ -14,6 +14,7 @@ import { stopEngine } from '../engine.js';
 import { treeSync } from './tree.js';
 import { secRefresh } from './sections.js';
 import { previewStep } from './mistakes.js';
+import { noteHere, noteFollow } from './notes.js';
 
 /* ---------- line selection ---------- */
 function startIdx(l) { const k = posKeys(l); for (let i = 1; i <= l.n; i++) if (!seenPos.has(k[i])) return i - 1; return -1; }
@@ -114,7 +115,7 @@ export function drawMoves(upTo = A.cur.n) {
   $('#mv').innerHTML = h || (A.cur.n ? '' : '<span class="sub">No playable moves in this line.</span>');
 }
 export function show(a) {
-  hideNote(); A.preview = false; if (A.puzzle) { A.puzzle = null; document.body.classList.remove('puzzle'); }
+  hideNote(); A.preview = false; if (A.puzzle || A.planCard) { A.puzzle = A.planCard = null; document.body.classList.remove('puzzle'); }
   const pr = practicing();
   if (pr) drawMoves(A.mi); // only the moves played so far
   // in practice the PGN's arrows could give the next move away; practice records reviews itself
@@ -123,13 +124,13 @@ export function show(a) {
   $('#mv').querySelectorAll('span').forEach(s => s.classList.toggle('on', +s.dataset.i === A.mi));
   const on = $('#mv span.on');
   if (on) { const box = $('#mv'); const t = on.offsetTop - box.offsetTop; if (t < box.scrollTop || t > box.scrollTop + box.clientHeight - 40) box.scrollTop = t - 60; }
-  $('#cm').textContent = (A.mi === A.cur.tp + 1 ? '\u21aa Transposition: continues as in another line. ' : '') + (A.cur.cm[A.mi] || '');
+  { const n = noteHere(); $('#cm').textContent = (A.mi === A.cur.tp + 1 ? '\u21aa Transposition: continues as in another line. ' : '') + (A.cur.cm[A.mi] || '') + (n ? (A.cur.cm[A.mi] ? ' · ' : '') + '\ud83d\udcdd ' + n.x : ''); }
   $('#lichess').href = lichessAnalysisUrl(A.cur.pos[A.mi], A.cur.side); // the position on the board
   $('#rmmv').disabled = A.mi < 1; if (A.rmArm) { A.rmArm = null; $('#rmmv').textContent = '\ud83d\uddd1 Remove move'; }
   $('#big').textContent = A.mi > 0 ? plyNumber(A.cur, A.mi) + (isWhitePly(A.cur, A.mi) ? '. ' : '… ') + A.cur.mv[A.mi].san : 'Start';
   if (A.mi === A.cur.n && A.cur.n > 0 && !seen.has(A.cur.id)) { seen.add(A.cur.id); saveSeen(); }
   { const k = posKeys(A.cur)[A.mi]; if (!seenPos.has(k)) { seenPos.add(k); savePos(); } }
-  updProg(); renderEx(); saveAt(); secRefresh(); if (A.TT) treeSync(); if (A.TAB === 'book') bookSoon();
+  updProg(); renderEx(); saveAt(); secRefresh(); if (A.TT) treeSync(); if (A.TAB === 'book') bookSoon(); if (A.TAB === 'mid') noteFollow();
   if (S.eng && !pr && A.cur.n > 0 && A.mi === A.cur.n) evaluate(); else stopEngine();
 }
 export function loadLine(startAt) {
@@ -182,7 +183,7 @@ export async function setPlay(v) {
   } catch (e) { /* wake lock refused */ }
 }
 export function step(d) {
-  if (A.puzzle) return; // solving a puzzle (Train)
+  if (A.puzzle || A.planCard) return; // a puzzle or a plan on the board (Train)
   if (A.preview && previewStep(d)) return; // a game is on the board (Games)
   const w = A.playing, o = A.mi; A.mi = Math.max(0, Math.min(A.cur.n, A.mi + d)); show(A.mi === o + 1); if (w) tick(); }
 

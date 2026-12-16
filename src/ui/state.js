@@ -24,6 +24,7 @@ export const A = {
   sel: null,
   et: null,
   EV: undefined,
+  NOTES: undefined, // your notes and plans per position (see ../notes.js); stored as rp-notes, synced as notes
   REPC: {},
   delArm: null, // side whose "Remove repertoire" button waits for the confirming tap
   atT: null,
@@ -46,5 +47,6 @@ export const A = {
   rebuildDue: false,
   atDue: false,
   puzzle: null, // a puzzle from your games is on the board (Train): {p: {id, g, m}, ...}
+  planCard: null, // a plan to recall is on the board (Train)
   preview: false, // the board shows something else than the line (a mistake from a game); a tap goes back
 };

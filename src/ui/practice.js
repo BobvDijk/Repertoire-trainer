@@ -10,7 +10,7 @@ import { secFromMode } from './sections.js';
 
 /* ---------- practice: the app plays the opponent, you play your own moves ---------- */
 export const PR = { wait: false, miss: 0, right: 0, wrong: 0, t: null };
-export function practicing() { return S.mode === 'practice' && !A.peek && !A.puzzle && !(A.QZ && A.QZ.on); }
+export function practicing() { return S.mode === 'practice' && !A.peek && !A.puzzle && !A.planCard && !(A.QZ && A.QZ.on); }
 export const myPly = (L, i) => isWhitePly(L, i) === (L.side !== 'b');
 const prMsg = t => { $('#prm').textContent = t; };
 function prScore() { $('#prs').textContent = PR.right + ' right' + (PR.wrong ? ' · ' + PR.wrong + ' to work on' : ''); }

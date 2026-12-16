@@ -8,6 +8,7 @@ import { createSync, mergeEvals } from '../sync.js';
 import { firebaseConfig } from '../firebase-config.js';
 import { setPlay, updProg } from './player.js';
 import { uiSync } from './board.js';
+import { notesChanged } from './notes.js';
 
 /* ---------- sync between devices (Firebase; see sync.js) ---------- */
 // What each synced document holds on this device, and how to take one over from another device.
@@ -20,6 +21,7 @@ function syncRead(k) {
     return { seen: [...seen], pos: [...seenPos], edges: A.cards, resetAt: A.resetAt, ...(split ? {} : { evals: A.EV }), ...(at ? { at } : {}) };
   }
   if (k === 'evals') return A.EV;
+  if (k === 'notes') return A.NOTES;
 }
 function syncWrite(k, v) {
   if (k === 'pgn-w' || k === 'pgn-b') {
@@ -52,6 +54,8 @@ function syncWrite(k, v) {
     A.PE = null; if (A.cur) updProg();
   } else if (k === 'evals') {
     A.EV = v || {}; store('rp-evals', A.EV); store('rp-evals-split', true);
+  } else if (k === 'notes') {
+    A.NOTES = v || {}; store('rp-notes', A.NOTES); notesChanged();
   }
   clearTimeout(syncWrite.t); syncWrite.t = setTimeout(applyRebuild, 0);
 }
@@ -105,7 +109,7 @@ async function syStart() {
   SY.sync = createSync({ backend: SY.fb.backend(SY.user.uid), read: syncRead, write: syncWrite, meta: syMeta, device, status: syStatus,
     uploaded: k => { if (k === 'evals') { store('rp-evals-split', true); SY.oldRules = false; } },
     // Firestore rules from before the evals document: keep evaluations in progress (as before) and say so
-    failed: (k, e) => k === 'evals' && /permission/i.test(e && (e.code || e.message)) && (SY.oldRules = true) });
+    failed: (k, e) => (k === 'evals' || k === 'notes') && /permission/i.test(e && (e.code || e.message)) && (SY.oldRules = true) });
   A.syncDirty = k => SY.sync && SY.sync.dirty(k);
   await syNow();
 }
@@ -114,7 +118,7 @@ async function syNow() {
   try {
     await SY.sync.syncAll();
     syStatus('Synced ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      + (SY.oldRules ? ' · update the Firestore rules to sync engine evaluations separately (see README)' : ''));
+      + (SY.oldRules ? ' · update the Firestore rules to sync engine evaluations and notes (see README)' : ''));
   }
   catch (e) { syStatus(navigator.onLine === false ? 'Offline — will sync when you’re back online' : 'Sync failed: ' + (e.message || e)); }
 }

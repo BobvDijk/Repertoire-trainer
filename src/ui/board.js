@@ -54,7 +54,7 @@ export function endDrag() {
   A.drag = null;
 }
 function onDown(e) {
-  if (e.button > 0 || (!A.cur && !A.puzzle)) return;
+  if (e.button > 0 || (!A.cur && !A.puzzle) || A.planCard) return;
   if (A.preview && !A.puzzle) { show(); return; } // the board was showing a game position: back to the line
   const sq = e.target.closest('.sq'); if (!sq) return;
   const s = sq.dataset.s;
@@ -139,7 +139,7 @@ for (const k of ['shuf', 'loop', 'stay', 'skip', 'snd', 'say', 'eng']) {
   el.onchange = () => { S[k] = el.checked; save(); if (k === 'snd' || k === 'say') unlockAudio(); if ((k === 'shuf' || k === 'skip') && A.pool.length) { mkOrder(); A.oi = 0; loadLine(); } if (k === 'stay' && A.playing) { setPlay(false); setPlay(true); } };
 }
 document.addEventListener('keydown', e => {
-  if (!A.cur || A.puzzle || $('#player').classList.contains('hide') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (!A.cur || A.puzzle || A.planCard || $('#player').classList.contains('hide') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); if (!practicing()) setPlay(!A.playing); }
   else if (practicing() && /Arrow(Left|Right)/.test(e.key)) return;
   else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);

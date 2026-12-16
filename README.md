@@ -23,7 +23,8 @@ Data is stored on the device (localStorage). The app only goes online for the op
   Games Lichess hasn't analysed can be analysed with Stockfish on the device. **Where you lose points**
   shows what your mistakes cost per game by phase, short on time, speed and opening.
 - **Middlegames** tab: where your lines end, grouped by pawn structure (IQP, Carlsbad, Maroczy bind,
-  French chain, ...) or by chapter; tap one to go there. The Book tab (Masters) lists master games
+  French chain, ...) or by chapter; tap one to go there. Write **your plan** for a position there (it
+  shows with the moves, syncs, and Train asks you for it: "what's the plan?"). The Book tab (Masters) lists master games
   through a position.
 - **Puzzles from your games** (Train): the position before each of your mistakes and blunders; find a
   better move. The engine's move counts, and so does another move Stockfish finds about as good.
@@ -62,6 +63,7 @@ src/ui/               UI modules (page wiring), one per feature:
   mistakes.js           Games: mistakes in your games
   puzzles.js            Train: puzzles from your games
   middlegames.js        Middlegames tab: where your lines end
+  notes.js              your notes and plans per position, and reviewing them in Train
 src/pgn.js            PGN parsing -> chapters and lines
 src/position.js       position keys, line preparation, repertoire index, game analysis, tree graph
 src/cards.js          cards: everything you train, one spaced-repetition schedule
@@ -80,6 +82,7 @@ src/build.js          Build from here: cover replies by how often they come up
 src/analysis.js       game analysis: winning chances, mistakes by kind and phase
 src/puzzles.js        puzzles from your mistakes and how good an answer is
 src/structure.js      pawn structures and where your lines end
+src/notes.js          notes per position: merging between devices, plan cards
 firestore.rules       security rules: each user can only read/write their own data
 vendor/chess.mjs      chess.js 1.4.0 (BSD-2), its ES-module build
 sw.js, manifest.webmanifest, icons/   offline / install support
@@ -133,13 +136,14 @@ What syncs: White/Black PGN, settings, import options, removed moves, linked Lic
 training on two devices adds up), and saved engine evaluations (merged; the deeper one wins). Downloaded Lichess games are not synced; each device fetches its own.
 On a device that already has data, signing in takes the account's repertoires and settings.
 
-Data model: `users/{uid}/data/{pgn-w|pgn-b|state|progress|evals}` = `{t, by, json}`, each under
+Data model: `users/{uid}/data/{pgn-w|pgn-b|state|progress|evals|notes}` = `{t, by, json}`, each under
 Firestore's 1 MB per document. The rules also allow names for data that's coming (analysed games,
-notes, plans: `games-…`, `notes-…`, `plan-…`, `cards-…`).
+more notes, plans: `games-…`, `notes-…`, `plan-…`, `cards-…`).
 
 **Set up sync before December 2026?** Publish [`firestore.rules`](firestore.rules) again (step 3)
-once: it now allows the `evals` document and the ones that are coming. Until then everything keeps
-working; evaluations simply stay inside `progress`, and the sync status says the rules need updating.
+once: it now allows the `evals` and `notes` documents and the ones that are coming. Until then
+everything else keeps working; evaluations stay inside `progress`, your notes stay on the device
+they were written on, and the sync status says the rules need updating.
 
 ### Developing with the Firebase emulators
 ```bash

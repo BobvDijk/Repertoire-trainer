@@ -141,3 +141,23 @@ test('saved engine evaluations sync in their own document', async ({ browser }) 
   await expect(B.page.locator('#note')).toContainText('saved');                       // no need to calculate again
   expect(A.errors).toEqual([]); expect(B.errors).toEqual([]);
 });
+
+test('notes and plans sync', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const email = 'e2ent' + Date.now() + '@example.com';
+  const A = await device(browser);
+  await A.page.fill('#syemail', email); await A.page.fill('#sypw', 'secret123'); await A.page.click('#syup');
+  await expect(status(A.page)).toContainText('Synced');
+  await A.page.click('#sample');
+  await A.page.click('#sf');
+  await A.page.click('#tabg');
+  await A.page.fill('#ntx', 'Develop fast, castle short.'); await A.page.click('#ntsave');
+  await A.page.click('#load2'); await A.page.click('#synow'); await expect(status(A.page)).toContainText(/Synced \d/);
+
+  const B = await device(browser);
+  await B.page.fill('#syemail', email); await B.page.fill('#sypw', 'secret123'); await B.page.press('#sypw', 'Enter');
+  await expect(B.page.locator('#player')).toBeVisible({ timeout: 15_000 });
+  await B.page.click('#exroot'); await B.page.click('#sf');
+  await expect(B.page.locator('#cm')).toContainText('📝 Develop fast, castle short.');
+  expect(A.errors).toEqual([]); expect(B.errors).toEqual([]);
+});

@@ -9,6 +9,7 @@ import { show } from './player.js';
 import { progressStats } from '../stats.js';
 import { KINDS, kindCounts } from '../cards.js';
 import { puzzleHtml, puzzleCounts, startPuzzles } from './puzzles.js';
+import { planHtml, planCounts, startPlans } from './notes.js';
 
 export const SECTIONS = ['repertoire', 'games', 'train', 'plan'];
 const small = 'style="padding:4px 12px;min-height:0"';
@@ -52,7 +53,7 @@ function dueNow() {
 const gamesToReview = () => +((($('#rvnew').textContent || '').match(/\d+/) || [0])[0]);
 function badges() {
   const n = gamesToReview(); $('#secgn').textContent = n ? String(n) : '';
-  const d = A.lines.length ? dueNow().moves : null, pz = puzzleCounts(), t = (d ? d.due : 0) + pz.due + pz.new;
+  const d = A.lines.length ? dueNow().moves : null, pz = puzzleCounts(), pn = planCounts(), t = (d ? d.due : 0) + pz.due + pz.new + pn.due + pn.new;
   $('#sectn').textContent = t ? String(t) : '';
 }
 new MutationObserver(badges).observe($('#rvnew'), { childList: true, characterData: true, subtree: true });
@@ -60,17 +61,18 @@ new MutationObserver(badges).observe($('#rvnew'), { childList: true, characterDa
 function renderTrain() {
   const { moves: m, other } = dueNow();
   $('#train').innerHTML = '<h4>Train</h4><div class="sub">' + (m.all ? m.due + ' of your moves due' + (m.new ? ', ' + m.new + ' new' : '') + ' (' + m.all + ' in your repertoire).' : 'Load a repertoire to train it.')
-    + other.filter(([k]) => k !== 'puzzle').map(([k, c]) => ' ' + esc(KINDS[k].name) + ': ' + c.due + ' due.').join('') + '</div>' + puzzleHtml();
+    + other.filter(([k]) => k !== 'puzzle' && k !== 'plan').map(([k, c]) => ' ' + esc(KINDS[k].name) + ': ' + c.due + ' due.').join('') + '</div>' + puzzleHtml() + planHtml();
 }
 function renderPlan() {
-  const { moves: m } = dueNow(), g = gamesToReview(), pz = puzzleCounts();
+  const { moves: m } = dueNow(), g = gamesToReview(), pz = puzzleCounts(), pn = planCounts();
   $('#plan').innerHTML = '<h4>Today</h4>'
     + '<div class="secr"><div><b>Repertoire</b><div class="sub">' + (m.due ? m.due + ' moves due' : 'Nothing due') + (m.new ? ' · ' + m.new + ' new' : '') + '</div></div><button data-go="train" ' + small + '>Practise</button></div>'
     + (pz.all ? '<div class="secr"><div><b>Puzzles from your games</b><div class="sub">' + (pz.due + pz.new ? pz.due + pz.new + ' due' : 'Nothing due') + '</div></div><button data-go="puzzles" ' + small + '>Solve</button></div>' : '')
+    + (pn.all ? '<div class="secr"><div><b>Middlegame plans</b><div class="sub">' + (pn.due + pn.new ? pn.due + pn.new + ' due' : 'Nothing due') + '</div></div><button data-go="plans" ' + small + '>Review</button></div>' : '')
     + '<div class="secr"><div><b>Your Lichess games</b><div class="sub">' + (g ? g + ' to review' : 'Nothing new to review') + '</div></div><button data-go="games" ' + small + '>Review</button></div>'
     + '<div class="sub" style="margin-top:8px">Coming here: training time per weekday, a suggested breakdown you can change, daily homework and a weekly report.</div>';
 }
 $('#plan').onclick = e => {
   const b = e.target.closest('button[data-go]'); if (!b) return;
-  if (b.dataset.go === 'puzzles') { setSec('train'); startPuzzles(); } else setSec(b.dataset.go);
+  if (b.dataset.go === 'puzzles') { setSec('train'); startPuzzles(); } else if (b.dataset.go === 'plans') { setSec('train'); startPlans(); } else setSec(b.dataset.go);
 };
