@@ -175,7 +175,7 @@ a.btn:hover{border-color:var(--ac)}
 .bkbar{flex:1;display:flex;height:10px;border-radius:3px;overflow:hidden;background:var(--bd)}
 .bkbar i{display:block;height:100%}.bkbar .bw{background:#4a9d5b}.bkbar .bd{background:#b8b5ac}.bkbar .bl{background:#c95a4a}
 .bkp{min-width:38px;text-align:right;font-size:13px}
-body.practice #book,body.quizq #book,body.glance #book{display:none}
+body.practice #book,body.quizq #book,body.glance #book,body.practice #mid,body.quizq #mid,body.glance #mid{display:none}
 @media(max-width:760px){#player>div:last-child>#book{order:4}}
 /* build from here: to-do list */
 #bkbuild h4{margin:14px 0 4px}
@@ -191,8 +191,8 @@ body:has(#player.hide) #secs,body.glance #secs,body.quizon #secs{display:none}
 /* what each section shows next to the board */
 body:not([data-sec="games"]) #rv{display:none}
 body:not([data-sec="train"]) #train,body:not([data-sec="plan"]) #plan{display:none}
-body[data-sec="games"] :is(#ex,#cm,#tabs,#mv,#tree,#stats,#book,#set),
-body[data-sec="plan"] :is(#ex,#cm,#tabs,#mv,#tree,#stats,#book,#set){display:none}
+body[data-sec="games"] :is(#ex,#cm,#tabs,#mv,#tree,#stats,#book,#mid,#set),
+body[data-sec="plan"] :is(#ex,#cm,#tabs,#mv,#tree,#stats,#book,#mid,#set){display:none}
 body[data-sec="train"] #set{display:none}
 #player>div:last-child>#train,#player>div:last-child>#plan{order:0}
 .secr{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--bd)}
@@ -223,3 +223,12 @@ body.puzzle #pr,body.puzzle #pl,body.puzzle #nl,body.puzzle #fl,body.puzzle #tra
 .lprow{position:relative;display:flex;justify-content:space-between;gap:8px;padding:3px 6px;font-size:14px}
 .lprow>i{position:absolute;left:0;top:2px;bottom:2px;background:#e0a030;opacity:.22;border-radius:3px;z-index:0}
 .lprow>span,.lprow>b{position:relative;z-index:1}
+/* Middlegames tab: where your lines end */
+.midg{border-top:1px solid var(--bd);padding:6px 0}
+.midg summary{cursor:pointer}
+.midr{padding:5px 6px;cursor:pointer;border-radius:6px}
+.midr:hover,.midr.on{background:var(--hl)}
+.midp{font-size:13px}
+#tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+#tabs>button{flex:none}

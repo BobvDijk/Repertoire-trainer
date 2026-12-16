@@ -22,6 +22,8 @@ Data is stored on the device (localStorage). The app only goes online for the op
   phase, with time trouble and missed wins; tap one to see it on the board with a better move.
   Games Lichess hasn't analysed can be analysed with Stockfish on the device. **Where you lose points**
   shows what your mistakes cost per game by phase, short on time, speed and opening.
+- **Middlegames** tab: where your lines end, grouped by pawn structure (IQP, Carlsbad, Maroczy bind,
+  French chain, ...) or by chapter; tap one to go there.
 - **Puzzles from your games** (Train): the position before each of your mistakes and blunders; find a
   better move. The engine's move counts, and so does another move Stockfish finds about as good.
   Puzzles are reviewed on the same schedule as your repertoire moves. (Your games stay on the device
@@ -58,6 +60,7 @@ src/ui/               UI modules (page wiring), one per feature:
   sections.js           the section bar: Repertoire · Games · Train · Plan
   mistakes.js           Games: mistakes in your games
   puzzles.js            Train: puzzles from your games
+  middlegames.js        Middlegames tab: where your lines end
 src/pgn.js            PGN parsing -> chapters and lines
 src/position.js       position keys, line preparation, repertoire index, game analysis, tree graph
 src/cards.js          cards: everything you train, one spaced-repetition schedule
@@ -75,6 +78,7 @@ src/book.js           Lichess opening explorer: URLs, parsing, rating bands, com
 src/build.js          Build from here: cover replies by how often they come up
 src/analysis.js       game analysis: winning chances, mistakes by kind and phase
 src/puzzles.js        puzzles from your mistakes and how good an answer is
+src/structure.js      pawn structures and where your lines end
 firestore.rules       security rules: each user can only read/write their own data
 vendor/chess.mjs      chess.js 1.4.0 (BSD-2), its ES-module build
 sw.js, manifest.webmanifest, icons/   offline / install support

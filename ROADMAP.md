@@ -34,7 +34,7 @@ Each milestone ships as one or more pull requests.
 - [x] Where you lose points: by phase, opening and time control (in Games, next to the mistakes).
 
 ## M3 · Middlegames from the repertoire
-- [ ] Where your lines end, grouped by opening and by pawn structure (IQP, Carlsbad, Maroczy, ...).
+- [x] Where your lines end, grouped by opening and by pawn structure (IQP, Carlsbad, Maroczy, ...).
 - [ ] What's played next there (Lichess explorer) and master games from those positions.
 - [ ] Your own notes and plans per position (synced), and "what's the plan?" cards.
 - [ ] Play the position out against **Maia** (human-like, at a rating you pick; runs in the browser
