@@ -19,7 +19,7 @@ export function renderMid() {
   const sel = (id, v, opts) => '<select id="' + id + '" style="padding:3px 8px;min-height:0;font-size:13px">' + opts.map(([k, t]) => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
   el.innerHTML = '<div class="row" style="margin-bottom:6px">' + sel('midby', by, [['structure', 'By pawn structure'], ['chapter', 'By chapter']])
     + sel('midside', side, [['', 'Both colours'], ['w', '⚪ White'], ['b', '⚫ Black']]) + '</div>'
-    + '<div class="sub">Your lines end in ' + ends + ' different position' + (ends === 1 ? '' : 's') + '. Tap one to go there; Book shows what’s played next.</div>'
+    + '<div class="sub">Your lines end in ' + ends + ' different position' + (ends === 1 ? '' : 's') + '. Tap one to go there; the Book tab shows what’s played next, and master games (Masters).</div>'
     + groups.map((g, gi) => '<details class="midg" data-g="' + gi + '"' + (open.has(g.name) ? ' open' : '') + '><summary><b>' + esc(g.name) + '</b> <span class="sub">' + g.ends.length + '</span></summary>'
       + g.ends.map((e, ei) => '<div class="midr" data-g="' + gi + '" data-e="' + ei + '"><span class="sub">' + esc(A.chapters[e.l.g] ? A.chapters[e.l.g].name : '') + (e.n > 1 ? ' · ' + e.n + ' lines' : '') + '</span><div class="midp">' + esc(pathText(e.l, e.l.n)) + '</div></div>').join('')
       + '</details>').join('');

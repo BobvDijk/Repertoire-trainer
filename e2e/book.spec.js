@@ -4,7 +4,8 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 const mv = (san, uci, white, draws, black) => ({ san, uci, white, draws, black });
 const BOOK = {
-  [START]: { opening: null, moves: [mv('e4', 'e2e4', 500, 200, 300), mv('d4', 'd2d4', 300, 150, 150), mv('c4', 'c2c4', 50, 30, 20)] },
+  [START]: { opening: null, moves: [mv('e4', 'e2e4', 500, 200, 300), mv('d4', 'd2d4', 300, 150, 150), mv('c4', 'c2c4', 50, 30, 20)],
+    topGames: [{ id: 'mg1', uci: 'e2e4', winner: 'white', white: { name: 'Carlsen', rating: 2850 }, black: { name: 'Nakamura', rating: 2780 }, year: 2020 }] },
   [AFTER_E4]: { opening: { eco: 'B00', name: "King's Pawn Game" }, moves: [mv('e5', 'e7e5', 200, 100, 200), mv('c5', 'c7c5', 160, 60, 180), mv('e6', 'e7e6', 50, 20, 30), mv('a6', 'a7a6', 10, 2, 8)] },
 };
 
@@ -37,6 +38,9 @@ test('the Book tab shows what Lichess players at your level and above play', asy
   await page.click('#bksrc2');                                                                  // Masters
   await expect.poll(() => calls.at(-1).path).toBe('/masters');
   await expect(page.locator('#bkrating')).toHaveCount(0);
+  await expect(book(page)).toContainText('Master games from here');                            // the top games
+  await expect(book(page).locator('.bkg a')).toHaveAttribute('href', 'https://lichess.org/mg1');
+  await expect(book(page).locator('.bkg')).toContainText('Carlsen (2850) – Nakamura (2780) 1-0 · 2020 · played e4');
 });
 
 test('tap a move to go there or add it; add the common replies at once', async ({ page, context }) => {

@@ -12,7 +12,7 @@ export const ratingsFrom = r => RATING_BUCKETS.filter(b => b >= bucketFor(r));
 
 export function explorerUrl(source, fen, { rating = 1600, moves = 15 } = {}) {
   const f = 'fen=' + encodeURIComponent(fen);
-  if (source === 'masters') return 'https://explorer.lichess.ovh/masters?' + f + '&moves=' + moves + '&topGames=0';
+  if (source === 'masters') return 'https://explorer.lichess.ovh/masters?' + f + '&moves=' + moves + '&topGames=8';
   return 'https://explorer.lichess.ovh/lichess?variant=standard&' + f + '&speeds=' + SPEEDS.join(',') +
     '&ratings=' + ratingsFrom(rating).join(',') + '&moves=' + moves + '&topGames=0&recentGames=0';
 }
@@ -30,8 +30,11 @@ export function parseExplorer(data, side) {
   });
   const total = moves.reduce((s, m) => s + m.n, 0);
   for (const m of moves) { m.share = total ? m.n / total : 0; m.score = m.w + m.d / 2; }
-  const op = data && data.opening;
-  return { total, opening: op ? (op.eco ? op.eco + ' ' : '') + op.name : '', moves };
+  const op = data && data.opening, san = new Map(moves.map(m => [m.uci, m.san]));
+  // the explorer's top games through this position (Masters): who played, the result, and the move they chose
+  const games = (data && data.topGames || []).map(g => ({ id: g.id, white: (g.white && g.white.name) || '?', wr: g.white && g.white.rating, black: (g.black && g.black.name) || '?', br: g.black && g.black.rating,
+    res: g.winner === 'white' ? '1-0' : g.winner === 'black' ? '0-1' : '½-½', year: g.year, san: san.get(g.uci) || '' }));
+  return { total, opening: op ? (op.eco ? op.eco + ' ' : '') + op.name : '', moves, games };
 }
 
 /** The opponent's replies that are played often enough to prepare for. */

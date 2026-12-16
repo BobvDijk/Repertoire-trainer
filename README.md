@@ -23,7 +23,8 @@ Data is stored on the device (localStorage). The app only goes online for the op
   Games Lichess hasn't analysed can be analysed with Stockfish on the device. **Where you lose points**
   shows what your mistakes cost per game by phase, short on time, speed and opening.
 - **Middlegames** tab: where your lines end, grouped by pawn structure (IQP, Carlsbad, Maroczy bind,
-  French chain, ...) or by chapter; tap one to go there.
+  French chain, ...) or by chapter; tap one to go there. The Book tab (Masters) lists master games
+  through a position.
 - **Puzzles from your games** (Train): the position before each of your mistakes and blunders; find a
   better move. The engine's move counts, and so does another move Stockfish finds about as good.
   Puzzles are reviewed on the same schedule as your repertoire moves. (Your games stay on the device
