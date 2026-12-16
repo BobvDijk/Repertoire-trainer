@@ -174,7 +174,7 @@ $('#note').onclick = e => {
   else if (e.target.closest('#evre')) evaluate(true);
   else if (e.target.closest('#evauto')) { S.eng = true; $('#eng').checked = true; save(); evaluate(false); }
 };
-function undoAdd() {
+export function undoAdd() {
   if (!A.LASTADD) return;
   const { sd, add, rm, key } = A.LASTADD; A.LASTADD = null;
   ADD[sd] = add; RM[sd] = rm; saveADD(); saveRM();

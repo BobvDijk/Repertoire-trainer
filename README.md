@@ -7,12 +7,16 @@ Data is stored on the device (localStorage). The app only goes online for the op
 
 ## Features
 - Four sections next to the board: **Repertoire** (play through and explore), **Games** (review your
-  Lichess games), **Train** (practice) and **Plan** (what's due today; the coach comes here later).
+  Lichess games), **Train** (practice, puzzles, plans, drills) and **Plan** (the coach).
 - Import White and Black repertoires (PGN with variations, comments, `[%cal]`/`[%csl]` arrows).
 - Auto-play lines, step through them, or explore from any position by making moves on the board.
 - Modes: full lines, from the branch point, and **Smart review** (spaced repetition per move).
 - **Practice**: the app plays the opponent and you play your moves. 🔍 Look around pauses it, with
   everything from view mode (tree, book, explore, engine, Lichess), and takes you back to the same spot.
+- **✚ Add line** (Repertoire, Train, and a game or puzzle position in Games): play several moves on the
+  board, both sides, then add them to your repertoire in one go (take back, cancel, undo). A move off
+  your repertoire also offers "Add a line from here". **↗ Lichess** opens the position on the board in
+  the Lichess analysis board, in every section.
 - Repertoire tree view with transpositions.
 - Picks up where you left off: the chapter you were on, and in view modes the line and move (synced too,
   so another device opens there until you start doing something on it).
@@ -80,6 +84,7 @@ src/ui/               UI modules (page wiring), one per feature:
   drills.js             Train: endgame drills against the tablebase
   coach.js              Plan: time per weekday, the split, today's homework, streak, goals, report
   timing.js             how long items take you (for sizing homework)
+  record.js             the position on the board anywhere: Lichess link, ✚ Add line
 src/pgn.js            PGN parsing -> chapters and lines
 src/position.js       position keys, line preparation, repertoire index, game analysis, tree graph
 src/cards.js          cards: everything you train, one spaced-repetition schedule

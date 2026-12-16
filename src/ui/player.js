@@ -15,6 +15,7 @@ import { treeSync } from './tree.js';
 import { secRefresh } from './sections.js';
 import { previewStep } from './mistakes.js';
 import { noteHere, noteFollow } from './notes.js';
+import { endRecording } from './record.js';
 
 /* ---------- line selection ---------- */
 function startIdx(l) { const k = posKeys(l); for (let i = 1; i <= l.n; i++) if (!seenPos.has(k[i])) return i - 1; return -1; }
@@ -117,6 +118,7 @@ export function drawMoves(upTo = A.cur.n) {
 export function show(a) {
   hideNote(); A.preview = false; if (A.puzzle || A.planCard || A.drill) { A.puzzle = A.planCard = A.drill = null; document.body.classList.remove('puzzle'); }
   if (A.play) { A.play = null; document.body.classList.remove('playout'); }
+  if (A.rec) endRecording();
   const pr = practicing();
   if (pr) drawMoves(A.mi); // only the moves played so far
   // in practice the PGN's arrows could give the next move away; practice records reviews itself
@@ -184,7 +186,7 @@ export async function setPlay(v) {
   } catch (e) { /* wake lock refused */ }
 }
 export function step(d) {
-  if (A.puzzle || A.planCard || A.play || A.drill) return; // a puzzle or a plan on the board (Train), or playing a position out
+  if (A.puzzle || A.planCard || A.play || A.drill || A.rec) return; // a puzzle or a plan on the board (Train), or playing a position out
   if (A.preview && previewStep(d)) return; // a game is on the board (Games)
   const w = A.playing, o = A.mi; A.mi = Math.max(0, Math.min(A.cur.n, A.mi + d)); show(A.mi === o + 1); if (w) tick(); }
 

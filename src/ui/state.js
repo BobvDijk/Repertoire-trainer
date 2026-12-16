@@ -50,5 +50,6 @@ export const A = {
   planCard: null, // a plan to recall is on the board (Train)
   play: null, // playing the position out against Stockfish (Middlegames tab)
   drill: null, // an endgame drill on the board (Train)
+  rec: null, // recording a line to add (✚ Add line): {side, L, base, start, g, moves}
   preview: false, // the board shows something else than the line (a mistake from a game); a tap goes back
 };

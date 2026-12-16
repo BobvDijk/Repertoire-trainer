@@ -12,6 +12,7 @@ import { cardId, summary, dueList, recordRight, recordWrong } from '../cards.js'
 import { gameOverText } from '../engine.js';
 import { Chess } from '../../vendor/chess.mjs';
 import { measure } from './timing.js';
+import { lichessLink } from './record.js';
 
 export const HOLD_MOVES = 12; // a draw is held after this many of your moves
 const GAMES = 300;
@@ -35,7 +36,7 @@ function inner() {
     + '<div id="drm" style="margin:8px 0">' + (D.msg || '') + '</div><div class="row">'
     + (D.done ? '<button id="drnext" class="p">Next</button>' : '<button id="drhint">Hint</button>')
     + (D.it.g ? '<a href="https://lichess.org/' + esc(D.it.g.id) + '/' + (D.it.g.c === 'w' ? 'white' : 'black') + '#' + D.it.ply + '" target="_blank" rel="noopener">Game on Lichess</a>' : '')
-    + '<button id="drstop">Stop</button></div>';
+    + lichessLink() + '<button id="drstop">Stop</button></div>';
   const s = drillCounts();
   return '<div class="secr"><div><b>Endgame drills</b><div class="sub">' + (s.due + s.new) + ' due of ' + s.all + ' · against the Lichess tablebase</div></div>'
     + '<button id="drgo" style="padding:4px 12px;min-height:0"' + (s.due + s.new ? '' : ' disabled') + '>Drill</button></div>';
