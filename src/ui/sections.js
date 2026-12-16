@@ -1,0 +1,67 @@
+// Sections: Repertoire · Games · Train · Plan. The board stays on screen in each; what's next to it
+// changes. Train is practice mode; leaving it goes back to the mode you were in before.
+import { $, S, save, esc } from './dom.js';
+import { A } from './state.js';
+import { setMode } from './board.js';
+import { rvRender } from './games.js';
+import { progressStats } from '../stats.js';
+import { KINDS, kindCounts } from '../cards.js';
+
+export const SECTIONS = ['repertoire', 'games', 'train', 'plan'];
+const small = 'style="padding:4px 12px;min-height:0"';
+
+/** Go to a section (e.g. from the section bar or a button in Plan). */
+export function setSec(sec) {
+  if (sec === 'train' && S.mode !== 'practice') setMode('practice');
+  else if (sec !== 'train' && S.mode === 'practice') setMode(S.back && S.back !== 'practice' ? S.back : 'full');
+  S.sec = sec; save(); showSec();
+}
+/** After the mode changed (mode menu, Practise buttons, another device): Train follows practice. */
+export function secFromMode() {
+  if (S.mode === 'practice') S.sec = 'train';
+  else if (S.sec === 'train' || !SECTIONS.includes(S.sec)) S.sec = 'repertoire';
+  showSec();
+}
+function showSec() {
+  const sec = S.sec;
+  document.body.dataset.sec = sec;
+  for (const b of document.querySelectorAll('#secs button')) b.classList.toggle('on', b.dataset.sec === sec);
+  if (sec === 'games') { if ($('#rv').open) rvRender(); else $('#rv').open = true; } // the review (opening it checks for new games)
+  if (sec === 'train') renderTrain();
+  if (sec === 'plan') renderPlan();
+  badges();
+}
+/** Something changed (a move reviewed, a repertoire loaded): update the counts, a moment later. */
+let rt = null;
+export function secRefresh() {
+  clearTimeout(rt);
+  rt = setTimeout(() => { badges(); if (S.sec === 'train') renderTrain(); else if (S.sec === 'plan') renderPlan(); }, 300);
+}
+$('#secs').onclick = e => { const b = e.target.closest('button[data-sec]'); if (b) setSec(b.dataset.sec); };
+
+// What's due in your repertoire (your own moves), and other cards once there are more kinds.
+function dueNow() {
+  const t = progressStats(A.lines, A.chapters, A.cards).total;
+  const other = Object.entries(kindCounts(A.cards)).filter(([k]) => k !== 'move');
+  return { moves: t, other };
+}
+const gamesToReview = () => +((($('#rvnew').textContent || '').match(/\d+/) || [0])[0]);
+function badges() {
+  const n = gamesToReview(); $('#secgn').textContent = n ? String(n) : '';
+  const d = A.lines.length ? dueNow().moves : null; $('#sectn').textContent = d && d.due ? String(d.due) : '';
+}
+new MutationObserver(badges).observe($('#rvnew'), { childList: true, characterData: true, subtree: true });
+
+function renderTrain() {
+  const { moves: m, other } = dueNow();
+  $('#train').innerHTML = '<h4>Train</h4><div class="sub">' + (m.all ? m.due + ' of your moves due' + (m.new ? ', ' + m.new + ' new' : '') + ' (' + m.all + ' in your repertoire).' : 'Load a repertoire to train it.')
+    + other.map(([k, c]) => ' ' + esc(KINDS[k].name) + ': ' + c.due + ' due.').join('') + '</div>';
+}
+function renderPlan() {
+  const { moves: m } = dueNow(), g = gamesToReview();
+  $('#plan').innerHTML = '<h4>Today</h4>'
+    + '<div class="secr"><div><b>Repertoire</b><div class="sub">' + (m.due ? m.due + ' moves due' : 'Nothing due') + (m.new ? ' · ' + m.new + ' new' : '') + '</div></div><button data-go="train" ' + small + '>Practise</button></div>'
+    + '<div class="secr"><div><b>Your Lichess games</b><div class="sub">' + (g ? g + ' to review' : 'Nothing new to review') + '</div></div><button data-go="games" ' + small + '>Review</button></div>'
+    + '<div class="sub" style="margin-top:8px">Coming here: training time per weekday, a suggested breakdown you can change, daily homework and a weekly report.</div>';
+}
+$('#plan').onclick = e => { const b = e.target.closest('button[data-go]'); if (b) setSec(b.dataset.go); };

@@ -181,3 +181,22 @@ body.practice #book,body.quizq #book,body.glance #book{display:none}
 #bkbuild h4{margin:14px 0 4px}
 .bkt{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--bd)}
 .bkt>span:first-child{flex:1;min-width:0}
+/* sections: Repertoire · Games · Train · Plan (only with the player on screen) */
+#secs{gap:6px;margin:0 0 10px;flex-wrap:nowrap}
+#secs button{flex:1 1 0;min-width:0;padding:7px 6px;border-radius:999px}
+#secs button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+#secs .badge:not(:empty){display:inline-block;margin-left:5px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--hl);color:var(--tx);font-size:12px;line-height:18px}
+body:has(#player.hide) #secs,body.glance #secs,body.quizon #secs{display:none}
+@media(max-width:760px){h1{order:0}#empty,#player{order:1}#secs{order:2;flex:none;margin:6px 0 0}}
+/* what each section shows next to the board */
+body:not([data-sec="games"]) #rv{display:none}
+body:not([data-sec="train"]) #train,body:not([data-sec="plan"]) #plan{display:none}
+body[data-sec="games"] :is(#ex,#cm,#tabs,#mv,#tree,#stats,#book,#set),
+body[data-sec="plan"] :is(#ex,#cm,#tabs,#mv,#tree,#stats,#book,#set){display:none}
+body[data-sec="train"] #set{display:none}
+#player>div:last-child>#train,#player>div:last-child>#plan{order:0}
+.secr{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--bd)}
+.secr>div{flex:1;min-width:0}
+#train h4,#plan h4{margin:0 0 6px}
+@media(max-width:760px){body[data-sec="games"] #player>div:last-child>#rv{order:2}}
+@media(max-width:760px){#secs{gap:4px}#secs button{font-size:14px;padding:6px 2px;letter-spacing:-.1px}#secs .badge:not(:empty){margin-left:3px;padding:0 4px;font-size:11px}}

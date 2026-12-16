@@ -14,7 +14,7 @@ Each milestone ships as one or more pull requests.
 - [x] Split `src/app.js` into UI modules (`src/ui/`), with the shared state in one place.
 - [x] One card format and scheduler for everything you train: repertoire moves, puzzles from your
       games, plan cards, endgame drills (spaced repetition, like Smart review today).
-- [ ] Navigation in sections: **Repertoire · Games · Train · Plan**.
+- [x] Navigation in sections: **Repertoire · Games · Train · Plan**.
 - [ ] Split the synced data into smaller documents (each Firestore document is limited to 1 MB, and
       saved evaluations, analysed games and puzzles will grow).
 

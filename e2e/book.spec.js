@@ -78,8 +78,9 @@ test('use the rating of your linked Lichess account', async ({ page, context }) 
   await context.route('https://lichess.org/api/user/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
     body: JSON.stringify({ username: 'Bob', perfs: { blitz: { rating: 1850 }, rapid: { rating: 1790 } } }) }));
   await loadSample(page);
-  await page.click('#rv summary'); await page.fill('#rvu', 'Bob'); await page.click('#rvadd');
+  await page.click('#secg'); await page.fill('#rvu', 'Bob'); await page.click('#rvadd');
   await expect(page.locator('#rvst')).toContainText('Linked Bob');
+  await page.click('#secr');
   await open(page);
   await page.click('#bkme');
   await expect(page.locator('#bkrating')).toHaveValue('1800');

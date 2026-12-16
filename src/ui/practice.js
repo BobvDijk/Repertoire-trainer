@@ -6,6 +6,7 @@ import { clearSel } from './board.js';
 import { edgeKeys, isWhitePly, moveLabel, posKeys } from '../position.js';
 import { recordMistake, recordReview } from '../smart.js';
 import { setTab } from './tree.js';
+import { secFromMode } from './sections.js';
 
 /* ---------- practice: the app plays the opponent, you play your own moves ---------- */
 export const PR = { wait: false, miss: 0, right: 0, wrong: 0, t: null };
@@ -28,6 +29,7 @@ export function applyMode() {
     const panel = $('#player > div:last-child'); // on phones: bring the practice card into view
     if (panel && panel.scrollHeight > panel.clientHeight + 1) panel.scrollTop = 0;
   } else { clearTimeout(PR.t); PR.wait = false; }
+  secFromMode();
 }
 // Next step in the current line: play the opponent's move, wait for yours, or finish the line.
 export function prStep() {

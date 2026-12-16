@@ -12,6 +12,7 @@ import { saveAt } from './repertoire.js';
 import { speak, thump, unlockAudio } from '../effects.js';
 import { stopEngine } from '../engine.js';
 import { treeSync } from './tree.js';
+import { secRefresh } from './sections.js';
 
 /* ---------- line selection ---------- */
 function startIdx(l) { const k = posKeys(l); for (let i = 1; i <= l.n; i++) if (!seenPos.has(k[i])) return i - 1; return -1; }
@@ -127,7 +128,7 @@ export function show(a) {
   $('#big').textContent = A.mi > 0 ? plyNumber(A.cur, A.mi) + (isWhitePly(A.cur, A.mi) ? '. ' : '… ') + A.cur.mv[A.mi].san : 'Start';
   if (A.mi === A.cur.n && A.cur.n > 0 && !seen.has(A.cur.id)) { seen.add(A.cur.id); saveSeen(); }
   { const k = posKeys(A.cur)[A.mi]; if (!seenPos.has(k)) { seenPos.add(k); savePos(); } }
-  updProg(); renderEx(); saveAt(); if (A.TT) treeSync(); if (A.TAB === 'book') bookSoon();
+  updProg(); renderEx(); saveAt(); secRefresh(); if (A.TT) treeSync(); if (A.TAB === 'book') bookSoon();
   if (S.eng && !pr && A.cur.n > 0 && A.mi === A.cur.n) evaluate(); else stopEngine();
 }
 export function loadLine(startAt) {

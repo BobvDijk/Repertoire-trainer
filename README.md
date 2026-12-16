@@ -6,6 +6,8 @@ Data is stored on the device (localStorage). The app only goes online for the op
 (Firebase; each user can only read their own data).
 
 ## Features
+- Four sections next to the board: **Repertoire** (play through and explore), **Games** (review your
+  Lichess games), **Train** (practice) and **Plan** (what's due today; the coach comes here later).
 - Import White and Black repertoires (PGN with variations, comments, `[%cal]`/`[%csl]` arrows).
 - Auto-play lines, step through them, or explore from any position by making moves on the board.
 - Modes: full lines, from the branch point, and **Smart review** (spaced repetition per move).
@@ -45,6 +47,7 @@ src/ui/               UI modules (page wiring), one per feature:
   tree.js, book.js      repertoire tree / tabs; opening book and Build from here
   stats.js, practice.js progress overview; practice mode
   sync.js, offline.js   sync between devices; offline and install
+  sections.js           the section bar: Repertoire · Games · Train · Plan
 src/pgn.js            PGN parsing -> chapters and lines
 src/position.js       position keys, line preparation, repertoire index, game analysis, tree graph
 src/cards.js          cards: everything you train, one spaced-repetition schedule

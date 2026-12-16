@@ -122,7 +122,9 @@ function bind(id, key, fmt) {
   uiSync.push(() => { el.value = S[key]; u(); });
 }
 bind('spd', 'spd', v => (Math.round(v * 100) / 100) + 's'); bind('pau', 'pau', v => (Math.round(v * 10) / 10) + 's');
-$('#mode').value = S.mode; uiSync.push(() => { $('#mode').value = S.mode; applyMode(); }); $('#mode').onchange = e => { S.mode = e.target.value; save(); applyMode(); if (A.pool.length) { mkOrder(); A.oi = 0; loadLine(); } };
+$('#mode').value = S.mode; uiSync.push(() => { $('#mode').value = S.mode; applyMode(); }); $('#mode').onchange = e => setMode(e.target.value);
+/** Change the play mode and start the queue over in it. */
+export function setMode(v) { if (v === 'practice' && S.mode !== 'practice') S.back = S.mode; S.mode = v; $('#mode').value = v; save(); applyMode(); if (A.pool.length) { mkOrder(); A.oi = 0; loadLine(); } }
 $('#rst').onclick = e => {
   const b = e.target;
   if (b.dataset.arm) { A.resetAt = Date.now(); store('rp-reset-at', A.resetAt); seen.clear(); saveSeen(); seenPos.clear(); savePos(); A.cards = {}; saveCards(); delete b.dataset.arm; b.textContent = 'Reset progress'; clearTimeout(A.rt); if (A.pool.length) { mkOrder(); A.oi = 0; loadLine(); } }
