@@ -7,6 +7,7 @@ import { posKeys, pathText } from '../position.js';
 import { lineEnds } from '../structure.js';
 import { noteEditorHtml, onNotes } from './notes.js';
 import './playout.js';
+import { MAIA_BOTS, lichessChallengeUrl } from '../review.js';
 
 let groups = [];
 const open = new Set(); // groups opened (by name)
@@ -15,7 +16,9 @@ export function renderMid() {
   const el = $('#mid'); if (!el) return;
   if (!A.lines.length) { el.innerHTML = '<div class="sub">Load a repertoire first.</div>'; return; }
   const by = S.midby === 'chapter' ? 'chapter' : 'structure', side = S.midside || '';
-  el.innerHTML = (A.cur ? noteEditorHtml() + '<div class="row" style="margin-top:6px"><button id="pogo">♟ Play it out vs Stockfish</button><span class="sub">from the position on the board, as ' + (A.cur.side === 'b' ? 'Black' : 'White') + '</span></div>' : '') + '<div id="midl">' + listHtml(by, side) + '</div>';
+  el.innerHTML = (A.cur ? noteEditorHtml() + '<div class="row" style="margin-top:6px"><button id="pogo">♟ Play it out vs Stockfish</button><span class="sub">from the position on the board, as ' + (A.cur.side === 'b' ? 'Black' : 'White') + '</span></div>'
+    + '<div class="row" style="margin-top:6px"><span>Or challenge a <b>Maia</b> bot on Lichess (human-like):</span>'
+    + MAIA_BOTS.map(([b, r]) => '<a class="btn maia" data-bot="' + b + '" href="https://lichess.org/@/' + b + '" target="_blank" rel="noopener">' + b + ' <span class="sub">~' + r + '</span></a>').join('') + '</div>' : '') + '<div id="midl">' + listHtml(by, side) + '</div>';
 }
 function listHtml(by, side) {
   const lines = A.lines.filter(l => !side || (l.side || 'w') === side);
@@ -35,6 +38,8 @@ onNotes(() => { const l = $('#midl'); if (l && A.TAB === 'mid') l.innerHTML = li
 $('#mid').addEventListener('toggle', e => { const d = e.target.closest('.midg'); if (!d) return; const n = groups[+d.dataset.g].name; d.open ? open.add(n) : open.delete(n); }, true);
 $('#mid').onchange = e => { if (e.target.id === 'midby' || e.target.id === 'midside') { S[e.target.id] = e.target.value; save(); $('#midl').innerHTML = listHtml(by(), S.midside || ''); } };
 $('#mid').onclick = e => {
+  const mb = e.target.closest('a.maia');
+  if (mb) { if (A.cur) mb.href = lichessChallengeUrl(mb.dataset.bot, A.cur.pos[A.mi], A.cur.side); return; } // the position on the board now
   const r = e.target.closest('.midr'); if (!r) return;
   const x = groups[+r.dataset.g].ends[+r.dataset.e]; if (x) jumpTo(x.l, x.l.n);
   for (const m of $('#mid').querySelectorAll('.midr.on')) m.classList.remove('on');

@@ -27,7 +27,8 @@ Data is stored on the device (localStorage). The app only goes online for the op
 - **Middlegames** tab: where your lines end, grouped by pawn structure (IQP, Carlsbad, Maroczy bind,
   French chain, ...) or by chapter; tap one to go there. Write **your plan** for a position there (it
   shows with the moves, syncs, and Train asks you for it: "what's the plan?"). **Play it out** against
-  Stockfish at a strength you pick (1350–2800), with take-backs. The Book tab (Masters) lists master games
+  Stockfish at a strength you pick (1350–2800), with take-backs, or **challenge a Maia bot** on
+  Lichess (human-like, ~1100 / 1500 / 1900) from that position. The Book tab (Masters) lists master games
   through a position.
 - **Endgame drills** (Train): win a won position or hold a drawn one against the Lichess tablebase's
   perfect defence: essential endgames (mates, king and pawn, Lucena, Philidor) and small endgames
