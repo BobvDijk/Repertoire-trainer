@@ -1,0 +1,48 @@
+// State shared between the app's modules (it changes as you use the app).
+export const A = {
+  pw: null,
+  lines: [],
+  chapters: [],
+  pool: [],
+  order: [],
+  oi: 0,
+  mi: 0,
+  cur: null,
+  playing: false,
+  timer: null,
+  flip: false,
+  lastG: -1,
+  wake: null,
+  syncDirty: () => {}, // tells the sync engine (when signed in) that a synced document changed on this device
+  peek: null, // practice paused to look around: {L, mi} to go back to
+  edges: undefined,
+  resetAt: undefined,
+  PE: null,
+  anchor: null,
+  baseCi: -1,
+  exKids: [],
+  sel: null,
+  et: null,
+  EV: undefined,
+  REPC: {},
+  delArm: null, // side whose "Remove repertoire" button waits for the confirming tap
+  atT: null,
+  touched: false, // you've tapped or typed since the app opened (or came back to the front)
+  rmArm: null,
+  PEND: null,
+  LASTADD: null,
+  drag: null,
+  rt: undefined,
+  accArm: null, // account whose × waits for the confirming tap
+  addOpen: false, // "+ Add account" opened
+  QZ: null,
+  TSIG: '',
+  TT: false,
+  TAB: 'moves',
+  BOOK: null,
+  bookT: null,
+  BUILD: null, // {running, stop, msg, todo: [{path, fen, p}], num, black}
+  WEAK: [],
+  rebuildDue: false,
+  atDue: false,
+};
