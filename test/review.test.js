@@ -12,7 +12,7 @@ const g = (id, white, black, moves, extra = {}) => JSON.stringify({
 
 test('lichessGamesUrl', () => {
   assert.equal(lichessGamesUrl('Some User', 100),
-    'https://lichess.org/api/games/user/Some%20User?moves=true&tags=false&clocks=false&evals=false&opening=false&max=100');
+    'https://lichess.org/api/games/user/Some%20User?moves=true&tags=false&clocks=true&evals=true&opening=true&max=100');
   assert.match(lichessGamesUrl('u', 300, 42), /max=300&since=43$/);
 });
 

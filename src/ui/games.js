@@ -9,6 +9,7 @@ import { recordGameMistake } from '../smart.js';
 import { renderStats } from './stats.js';
 import { repFor } from './repertoire.js';
 import { repertoireMoveKeys } from '../stats.js';
+import { renderMistakes } from './mistakes.js';
 
 /* ---------- Lichess game review (one or more accounts) ---------- */
 // accs: [{u, last}] (last = newest game time fetched for that account); games are tagged with
@@ -104,7 +105,7 @@ export async function rvFetch(auto, only) {
       : (added ? added + ' new game' + (added > 1 ? 's' : '') + (accs.length > 1 ? ' (' + per.join(', ') + ')' : '') : 'No new games') + ' · checked ' + time;
     if (errs.length) msg += ' ' + errs.map(e => (accs.length > 1 ? e.u + ': ' : '') + e.msg).join('; ') + '.' + (navigator.onLine === false ? ' (you are offline)' : '');
     st.textContent = msg;
-    rvRender();
+    rvRender(); renderMistakes();
     return errs;
   } finally { RV.busy = false; }
 }

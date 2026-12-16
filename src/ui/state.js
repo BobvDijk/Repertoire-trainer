@@ -45,4 +45,5 @@ export const A = {
   WEAK: [],
   rebuildDue: false,
   atDue: false,
+  preview: false, // the board shows something else than the line (a mistake from a game); a tap goes back
 };

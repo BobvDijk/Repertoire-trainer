@@ -4,6 +4,8 @@ import { $, S, save, esc } from './dom.js';
 import { A } from './state.js';
 import { setMode } from './board.js';
 import { rvRender } from './games.js';
+import { renderMistakes } from './mistakes.js';
+import { show } from './player.js';
 import { progressStats } from '../stats.js';
 import { KINDS, kindCounts } from '../cards.js';
 
@@ -26,7 +28,8 @@ function showSec() {
   const sec = S.sec;
   document.body.dataset.sec = sec;
   for (const b of document.querySelectorAll('#secs button')) b.classList.toggle('on', b.dataset.sec === sec);
-  if (sec === 'games') { if ($('#rv').open) rvRender(); else $('#rv').open = true; } // the review (opening it checks for new games)
+  if (sec === 'games') { if ($('#rv').open) rvRender(); else $('#rv').open = true; renderMistakes(); } // the review (opening it checks for new games)
+  else if (A.preview && A.cur) show(); // a game position was on the board
   if (sec === 'train') renderTrain();
   if (sec === 'plan') renderPlan();
   badges();

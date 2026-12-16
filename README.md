@@ -18,6 +18,8 @@ Data is stored on the device (localStorage). The app only goes online for the op
   so another device opens there until you start doing something on it).
   Chapters are marked ⚪ White / ⚫ Black.
 - **Lichess game review**: finds where your games left your repertoire, plus a quiz on those positions.
+- **Mistakes in your games** (Games): blunders, mistakes and inaccuracies from Lichess's analysis, by
+  phase, with time trouble and missed wins; tap one to see it on the board with a better move.
 - Installable and works offline (service worker).
 - **Opening book** (Book tab): what Lichess players at your rating and above (or masters) play in a
   position, with results; add moves to your repertoire from it, or all common opponent replies at once.
@@ -48,6 +50,7 @@ src/ui/               UI modules (page wiring), one per feature:
   stats.js, practice.js progress overview; practice mode
   sync.js, offline.js   sync between devices; offline and install
   sections.js           the section bar: Repertoire · Games · Train · Plan
+  mistakes.js           Games: mistakes in your games
 src/pgn.js            PGN parsing -> chapters and lines
 src/position.js       position keys, line preparation, repertoire index, game analysis, tree graph
 src/cards.js          cards: everything you train, one spaced-repetition schedule
@@ -63,6 +66,7 @@ vendor/stockfish/     Stockfish 19 lite, single-threaded WebAssembly build (GPL-
 src/engine.js         Stockfish in a Web Worker over UCI; score / line formatting
 src/book.js           Lichess opening explorer: URLs, parsing, rating bands, common replies
 src/build.js          Build from here: cover replies by how often they come up
+src/analysis.js       game analysis: winning chances, mistakes by kind and phase
 firestore.rules       security rules: each user can only read/write their own data
 vendor/chess.mjs      chess.js 1.4.0 (BSD-2), its ES-module build
 sw.js, manifest.webmanifest, icons/   offline / install support

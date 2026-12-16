@@ -89,7 +89,7 @@ export function drawArrows(s) {
 }
 
 /* ---------- rendering ---------- */
-function drawBoard(fen, mv, anim) {
+export function drawBoard(fen, mv, anim) {
   const rows = fen.split(' ')[0].split('/'), grid = [];
   rows.forEach(r => { const a = []; for (const c of r) { if (/\d/.test(c)) for (let i = 0; i < +c; i++) a.push(''); else a.push(c); } grid.push(a); });
   let h = '', chk = '';
@@ -113,7 +113,7 @@ export function drawMoves(upTo = A.cur.n) {
   $('#mv').innerHTML = h || (A.cur.n ? '' : '<span class="sub">No playable moves in this line.</span>');
 }
 export function show(a) {
-  hideNote();
+  hideNote(); A.preview = false;
   const pr = practicing();
   if (pr) drawMoves(A.mi); // only the moves played so far
   // in practice the PGN's arrows could give the next move away; practice records reviews itself

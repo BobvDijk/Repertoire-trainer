@@ -20,11 +20,13 @@ Each milestone ships as one or more pull requests.
       the rules allow `games-…`, `notes-…`, `plan-…`, `cards-…` for what's coming.
 
 ## M1 · Game analysis
-- [ ] Fetch your Lichess games with evaluations (`evals`) and clock times (`clocks`).
+- [x] Fetch your Lichess games with evaluations (`evals`) and clock times (`clocks`); Update from Lichess
+      for games analysed there later.
 - [ ] Games without Lichess analysis: analyse them with Stockfish on the device, in the background,
       a few at a time, and keep the results.
-- [ ] Find inaccuracies, mistakes and blunders (by the drop in winning chances, like Lichess) and tag
-      them: phase (opening / middlegame / endgame), time trouble, missed tactic or win, hanging piece.
+- [x] Find inaccuracies, mistakes and blunders (by the drop in winning chances, like Lichess) and tag
+      them: phase (opening / middlegame / endgame), short on time, a win let go, a missed mate.
+      Shown in Games, on the board with your move and a better one.
 - [ ] Game view with an evaluation graph; jump to each mistake.
 
 ## M2 · Puzzles from your mistakes + stats

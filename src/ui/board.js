@@ -52,6 +52,7 @@ export function endDrag() {
 }
 function onDown(e) {
   if (e.button > 0 || !A.cur) return;
+  if (A.preview) { show(); return; } // the board was showing a game position: back to the line
   const sq = e.target.closest('.sq'); if (!sq) return;
   const s = sq.dataset.s;
   e.preventDefault();

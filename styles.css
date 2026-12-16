@@ -200,3 +200,11 @@ body[data-sec="train"] #set{display:none}
 #train h4,#plan h4{margin:0 0 6px}
 @media(max-width:760px){body[data-sec="games"] #player>div:last-child>#rv{order:2}}
 @media(max-width:760px){#secs{gap:4px}#secs button{font-size:14px;padding:6px 2px;letter-spacing:-.1px}#secs .badge:not(:empty){margin-left:3px;padding:0 4px;font-size:11px}}
+/* Games: mistakes in your games */
+body:not([data-sec="games"]) #gm,body.quizon #gm{display:none}
+@media(max-width:760px){body[data-sec="games"] #player>div:last-child>#gm{order:3}}
+#gm h4{margin:0 0 4px}
+.gmg{padding:6px 0;border-top:1px solid var(--bd)}
+.gmr{padding:5px 6px;margin:2px 0;border-radius:6px;cursor:pointer;border-left:3px solid transparent}
+.gmr:hover{background:var(--hl)}
+.gmr.k-blunder{border-left-color:#c95a4a}.gmr.k-mistake{border-left-color:#e0a030}.gmr.k-inaccuracy{border-left-color:#5b8fd9}
