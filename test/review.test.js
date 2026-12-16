@@ -133,3 +133,12 @@ test('lichessAnalysisUrl opens the position, turned to your side', async () => {
     'https://lichess.org/analysis/rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR_b_KQkq_-_0_1?color=black');
   assert.match(lichessAnalysisUrl('8/8/8/8/8/8/8/K6k w - - 0 1', 'w'), /_w_-_-_0_1\?color=white$/);
 });
+
+test('challenging a Maia bot on Lichess from a position', async () => {
+  const { lichessChallengeUrl, MAIA_BOTS } = await import('../src/review.js');
+  assert.deepEqual(MAIA_BOTS.map(b => b[0]), ['maia1', 'maia5', 'maia9']);
+  const fen = 'rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/2P5/PP3PPP/RNBQKBNR b KQkq - 0 4';
+  const u = new URL(lichessChallengeUrl('maia5', fen, 'b'));
+  assert.equal(u.origin + u.pathname + u.hash, 'https://lichess.org/#friend');
+  assert.deepEqual(Object.fromEntries(u.searchParams), { user: 'maia5', fen, color: 'black', minutesPerSide: '10', increment: '5', gameMode: 'casual' });
+});

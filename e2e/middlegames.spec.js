@@ -97,3 +97,17 @@ test('play a position out against Stockfish, take back, stop', async ({ page }) 
   await expect(n).toBeHidden();
   await expect(page.locator('#big')).toHaveText('4. c3');
 });
+
+test('challenge a Maia bot on Lichess from the position on the board', async ({ page, context }) => {
+  await context.route('https://lichess.org/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }));
+  await loadPgn(page, PGN);
+  await page.click('#tabg');
+  await page.locator('#mid .midg summary', { hasText: 'French' }).click();
+  await page.locator('#mid .midg', { hasText: 'French' }).locator('.midr').click();   // after 4.c3
+  const [tab] = await Promise.all([page.waitForEvent('popup'), page.locator('#mid a.maia[data-bot="maia9"]').click()]);
+  const u = new URL(tab.url());
+  expect(u.hash).toBe('#friend');
+  expect(u.searchParams.get('user')).toBe('maia9');
+  expect(u.searchParams.get('color')).toBe('white');
+  expect(u.searchParams.get('fen')).toBe('rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/2P5/PP3PPP/RNBQKBNR b KQkq - 0 4');
+});

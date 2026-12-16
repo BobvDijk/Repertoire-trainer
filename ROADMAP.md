@@ -38,9 +38,10 @@ Each milestone ships as one or more pull requests.
 - [x] What's played next there (Lichess explorer) and master games from those positions.
 - [x] Your own notes and plans per position (synced), and "what's the plan?" cards.
 - [x] Play the position out against Stockfish at a strength you pick (1350–2800).
-- [ ] …and against **Maia** (human-like, at a rating you pick; runs in the browser with ONNX Runtime
-      Web, downloaded on first use). Open: the Maia weights are lc0 networks (GPL-3.0, like this app)
-      that need converting to ONNX and hosting (~1–2 MB per rating); decide where they're hosted.
+- [x] …and against **Maia** (human-like): challenge the Maia bots on Lichess (maia1 ~1100, maia5
+      ~1500, maia9 ~1900) from the position on the board.
+- [ ] Maia in the browser (offline, any rating): the weights are lc0 networks (GPL-3.0, like this
+      app) that need converting to ONNX and hosting (~1–2 MB per rating).
 
 ## M4 · Endgames
 - [x] Endgames reached in your games, by type, linked to the game.

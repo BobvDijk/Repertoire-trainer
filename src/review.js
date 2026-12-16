@@ -7,6 +7,17 @@ import { fromLichessAnalysis } from './analysis.js';
 export const lichessAnalysisUrl = (fen, side) =>
   'https://lichess.org/analysis/' + fen.trim().replace(/ +/g, '_') + '?color=' + (side === 'b' ? 'black' : 'white');
 
+/** The Maia bots on Lichess (human-like play at a rating, by the Maia team). */
+export const MAIA_BOTS = [['maia1', 1100], ['maia5', 1500], ['maia9', 1900]];
+/**
+ * Lichess's challenge dialog, filled in: play `bot` from `fen` as `side` ('w' | 'b'), casual, with a
+ * clock (minutes + increment). You can change the clock there before sending the challenge.
+ */
+export function lichessChallengeUrl(bot, fen, side, { minutes = 10, increment = 5 } = {}) {
+  const q = new URLSearchParams({ user: bot, fen, color: side === 'b' ? 'black' : 'white', minutesPerSide: String(minutes), increment: String(increment), gameMode: 'casual' });
+  return 'https://lichess.org/?' + q + '#friend';
+}
+
 export function lichessGamesUrl(user, max, since = 0) {
   return 'https://lichess.org/api/games/user/' + encodeURIComponent(user) +
     '?moves=true&tags=false&clocks=true&evals=true&opening=true&max=' + max +
