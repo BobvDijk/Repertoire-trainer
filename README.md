@@ -112,11 +112,17 @@ Sync is off until `src/firebase-config.js` has your Firebase project's settings.
    "Browser key" to the website `https://bobvdijk.github.io/*`.
 
 What syncs: White/Black PGN, settings, import options, removed moves, linked Lichess accounts
-(newest change wins) and progress: seen lines and Smart review (merged, so training on two
-devices adds up). Downloaded Lichess games are not synced; each device fetches its own.
+(newest change wins), progress: seen lines, Smart review and where you left off (merged, so
+training on two devices adds up), and saved engine evaluations (merged; the deeper one wins). Downloaded Lichess games are not synced; each device fetches its own.
 On a device that already has data, signing in takes the account's repertoires and settings.
 
-Data model: `users/{uid}/data/{pgn-w|pgn-b|state|progress}` = `{t, by, json}`.
+Data model: `users/{uid}/data/{pgn-w|pgn-b|state|progress|evals}` = `{t, by, json}`, each under
+Firestore's 1 MB per document. The rules also allow names for data that's coming (analysed games,
+notes, plans: `games-…`, `notes-…`, `plan-…`, `cards-…`).
+
+**Set up sync before December 2026?** Publish [`firestore.rules`](firestore.rules) again (step 3)
+once: it now allows the `evals` document and the ones that are coming. Until then everything keeps
+working; evaluations simply stay inside `progress`, and the sync status says the rules need updating.
 
 ### Developing with the Firebase emulators
 ```bash

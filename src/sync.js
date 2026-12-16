@@ -5,10 +5,13 @@
 // Documents (key -> value):
 //   pgn-w, pgn-b  the stored White / Black PGN text            -> newest change wins
 //   state         settings, import options, removed moves, Lichess accounts -> newest change wins
-//   progress      seen lines, seen positions, cards (spaced repetition, as "edges"), saved evaluations, where you were -> merged
+//   progress      seen lines, seen positions, cards (spaced repetition, as "edges"), where you were -> merged
+//   evals         saved engine evaluations per position -> merged (the deeper one wins)
+// Evaluations used to travel inside progress, and still do until this device has stored an evals
+// document (older Firestore rules don't allow it), so devices on older versions keep getting them.
 // On the server each document is {t: changed-at ms, by: device id, json: JSON of the value}.
 
-export const SYNC_KEYS = ['pgn-w', 'pgn-b', 'state', 'progress'];
+export const SYNC_KEYS = ['pgn-w', 'pgn-b', 'state', 'progress', 'evals'];
 export const MAX_DOC = 900_000; // Firestore allows 1 MiB per document
 
 const json = v => JSON.stringify(v);
@@ -51,6 +54,9 @@ const canon = p => {
   return json([m.seen, m.pos, sorted(m.edges), m.resetAt, sorted(m.evals), m.at || null]);
 };
 export const sameProgress = (a, b) => canon(a) === canon(b);
+export const sameEvals = (a, b) => json(sorted(a)) === json(sorted(b));
+// Documents that are merged both ways rather than taken over whole: [merge, same]
+const MERGED = { progress: [mergeProgress, sameProgress], evals: [mergeEvals, sameEvals] };
 
 /**
  * What to do with one document. local = {v, t} (t = when it last changed on this device, 0 if
@@ -58,9 +64,9 @@ export const sameProgress = (a, b) => canon(a) === canon(b);
  * push: value to upload | undefined}.
  */
 export function decide(key, local, remote) {
-  if (key === 'progress') {
-    const m = mergeProgress(local.v, remote ? remote.v : null);
-    return { apply: sameProgress(m, local.v || {}) ? undefined : m, push: remote && sameProgress(m, remote.v || {}) ? undefined : m };
+  if (MERGED[key]) {
+    const [merge, same] = MERGED[key], m = merge(local.v, remote ? remote.v : null);
+    return { apply: same(m, local.v || {}) ? undefined : m, push: remote && same(m, remote.v || {}) ? undefined : m };
   }
   if (!remote) return { push: local.t || !isEmpty(local.v) ? local.v : undefined };
   if (remote.t > local.t) return json(remote.v) === json(local.v) ? {} : { apply: remote.v };
@@ -77,7 +83,7 @@ const isEmpty = v => v == null || v === '' || (typeof v === 'object' && !Object.
  *   delays: how long to wait after a change before uploading (progress changes often, so it waits longer)
  */
 export function createSync({ backend, read, write, meta, device, status = () => {}, now = Date.now,
-  delays = { progress: 60_000, default: 2_000 } }) {
+  delays = { progress: 60_000, evals: 60_000, default: 2_000 }, uploaded = () => {}, failed = () => false }) {
   const timers = {}, lastServer = {};
   let unsub = null, stopped = false;
 
@@ -85,12 +91,12 @@ export function createSync({ backend, read, write, meta, device, status = () => 
     const doc = { t: meta.get(key) || now(), by: device, json: json(value) };
     if (doc.json.length > MAX_DOC) { status('Too large to sync: ' + key); return; }
     if (lastServer[key] === doc.json) return;
-    await backend.push(key, doc);
-    lastServer[key] = doc.json; meta.set(key, doc.t);
+    try { await backend.push(key, doc); } catch (e) { if (failed(key, e)) return; throw e; } // failed: true = handled
+    lastServer[key] = doc.json; meta.set(key, doc.t); uploaded(key);
   }
   function take(key, remote) {
     const { apply, push } = decide(key, { v: read(key), t: meta.get(key) || 0 }, remote);
-    if (apply !== undefined) { write(key, apply); meta.set(key, key === 'progress' ? Math.max(meta.get(key) || 0, remote ? remote.t : 0) : remote.t); }
+    if (apply !== undefined) { write(key, apply); meta.set(key, MERGED[key] ? Math.max(meta.get(key) || 0, remote ? remote.t : 0) : remote.t); }
     return push;
   }
   const parse = d => d ? { v: JSON.parse(d.json), t: d.t || 0, by: d.by } : null;
@@ -109,7 +115,7 @@ export function createSync({ backend, read, write, meta, device, status = () => 
         if (!SYNC_KEYS.includes(k) || d.by === device || d.json === lastServer[k]) return;
         lastServer[k] = d.json;
         const push = take(k, parse(d));
-        if (push !== undefined && k === 'progress') this.dirty(k, { keepTime: true });
+        if (push !== undefined && MERGED[k]) this.dirty(k, { keepTime: true });
       });
       status('Synced');
     },

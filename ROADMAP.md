@@ -15,8 +15,9 @@ Each milestone ships as one or more pull requests.
 - [x] One card format and scheduler for everything you train: repertoire moves, puzzles from your
       games, plan cards, endgame drills (spaced repetition, like Smart review today).
 - [x] Navigation in sections: **Repertoire · Games · Train · Plan**.
-- [ ] Split the synced data into smaller documents (each Firestore document is limited to 1 MB, and
-      saved evaluations, analysed games and puzzles will grow).
+- [x] Split the synced data into smaller documents (each Firestore document is limited to 1 MB, and
+      saved evaluations, analysed games and puzzles will grow). Evaluations have their own document;
+      the rules allow `games-…`, `notes-…`, `plan-…`, `cards-…` for what's coming.
 
 ## M1 · Game analysis
 - [ ] Fetch your Lichess games with evaluations (`evals`) and clock times (`clocks`).

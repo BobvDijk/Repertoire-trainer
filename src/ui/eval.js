@@ -12,7 +12,7 @@ export const EVAL_MS = 2000; // thinking time per position; autoplay waits this 
 // side to move). The repertoire rarely changes, so a position is only calculated once; they sync
 // with progress (the deeper evaluation wins).
 A.EV = load('rp-evals', {});
-const saveEV = () => { store('rp-evals', A.EV); A.syncDirty('progress'); };
+const saveEV = () => { store('rp-evals', A.EV); A.syncDirty('evals'); if (!load('rp-evals-split', false)) A.syncDirty('progress'); };
 export const savedEval = (L, i) => A.EV[posKeys(L)[i]];
 // fresh: calculate again even if there is a saved evaluation (the ⚖ Evaluate button)
 export function evaluate(fresh) {
