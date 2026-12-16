@@ -21,6 +21,10 @@ Data is stored on the device (localStorage). The app only goes online for the op
 - **Mistakes in your games** (Games): blunders, mistakes and inaccuracies from Lichess's analysis, by
   phase, with time trouble and missed wins; tap one to see it on the board with a better move.
   Games Lichess hasn't analysed can be analysed with Stockfish on the device.
+- **Puzzles from your games** (Train): the position before each of your mistakes and blunders; find a
+  better move. The engine's move counts, and so does another move Stockfish finds about as good.
+  Puzzles are reviewed on the same schedule as your repertoire moves. (Your games stay on the device
+  they were fetched on; your puzzle results sync.)
 - Installable and works offline (service worker).
 - **Opening book** (Book tab): what Lichess players at your rating and above (or masters) play in a
   position, with results; add moves to your repertoire from it, or all common opponent replies at once.
@@ -52,6 +56,7 @@ src/ui/               UI modules (page wiring), one per feature:
   sync.js, offline.js   sync between devices; offline and install
   sections.js           the section bar: Repertoire · Games · Train · Plan
   mistakes.js           Games: mistakes in your games
+  puzzles.js            Train: puzzles from your games
 src/pgn.js            PGN parsing -> chapters and lines
 src/position.js       position keys, line preparation, repertoire index, game analysis, tree graph
 src/cards.js          cards: everything you train, one spaced-repetition schedule
@@ -68,6 +73,7 @@ src/engine.js         Stockfish in a Web Worker over UCI; score / line formattin
 src/book.js           Lichess opening explorer: URLs, parsing, rating bands, common replies
 src/build.js          Build from here: cover replies by how often they come up
 src/analysis.js       game analysis: winning chances, mistakes by kind and phase
+src/puzzles.js        puzzles from your mistakes and how good an answer is
 firestore.rules       security rules: each user can only read/write their own data
 vendor/chess.mjs      chess.js 1.4.0 (BSD-2), its ES-module build
 sw.js, manifest.webmanifest, icons/   offline / install support

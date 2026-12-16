@@ -30,7 +30,7 @@ Each milestone ships as one or more pull requests.
 - [x] Game view with an evaluation graph; jump to each mistake (◀ ▶ step through the game).
 
 ## M2 · Puzzles from your mistakes + stats
-- [ ] Every mistake becomes a "find the better move" card (missed wins too), scheduled like the rest.
+- [x] Every mistake becomes a "find the better move" card (missed wins too), scheduled like the rest.
 - [ ] Where you lose points: by phase, opening and time control (in the Progress tab).
 
 ## M3 · Middlegames from the repertoire

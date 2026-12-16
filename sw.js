@@ -1,12 +1,12 @@
 // Offline support: cache the app shell; serve from cache, refresh in the background.
 // Bump VERSION when the file list changes.
-const VERSION = 'v36';
+const VERSION = 'v37';
 const CACHE = 'rt-' + VERSION;
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'src/app.js', 'src/pgn.js', 'src/position.js', 'src/smart.js', 'src/review.js', 'src/quiz.js', 'src/effects.js',
-  'src/sync.js', 'src/firebase-config.js', 'src/stats.js', 'src/engine.js', 'src/book.js', 'src/build.js', 'src/cards.js', 'src/analysis.js',
-  'src/ui/state.js', 'src/ui/dom.js', 'src/ui/player.js', 'src/ui/eval.js', 'src/ui/repertoire.js', 'src/ui/board.js', 'src/ui/games.js', 'src/ui/tree.js', 'src/ui/book.js', 'src/ui/stats.js', 'src/ui/offline.js', 'src/ui/practice.js', 'src/ui/sync.js', 'src/ui/sections.js', 'src/ui/mistakes.js',
+  'src/sync.js', 'src/firebase-config.js', 'src/stats.js', 'src/engine.js', 'src/book.js', 'src/build.js', 'src/cards.js', 'src/analysis.js', 'src/puzzles.js',
+  'src/ui/state.js', 'src/ui/dom.js', 'src/ui/player.js', 'src/ui/eval.js', 'src/ui/repertoire.js', 'src/ui/board.js', 'src/ui/games.js', 'src/ui/tree.js', 'src/ui/book.js', 'src/ui/stats.js', 'src/ui/offline.js', 'src/ui/practice.js', 'src/ui/sync.js', 'src/ui/sections.js', 'src/ui/mistakes.js', 'src/ui/puzzles.js',
   'vendor/chess.mjs', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

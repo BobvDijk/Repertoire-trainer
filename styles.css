@@ -212,3 +212,7 @@ body:not([data-sec="games"]) #gm,body.quizon #gm{display:none}
 .gmgraph line{stroke:var(--bd);stroke-width:1;vector-effect:non-scaling-stroke}
 .gmgraph polyline{fill:none;stroke:var(--tx);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .gmgraph line.dot{stroke-width:7;stroke-linecap:round}.gmgraph .k-blunder{stroke:#c95a4a}.gmgraph .k-mistake{stroke:#e0a030}.gmgraph .k-inaccuracy{stroke:#5b8fd9}
+/* Train: a puzzle from your games is on the board */
+body.puzzle #pr,body.puzzle #pl,body.puzzle #nl,body.puzzle #fl,body.puzzle #train>h4,body.puzzle #train>.sub{display:none}
+#pz.on{margin-top:0}
+#pz .row a{font-size:14px}

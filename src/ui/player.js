@@ -114,7 +114,7 @@ export function drawMoves(upTo = A.cur.n) {
   $('#mv').innerHTML = h || (A.cur.n ? '' : '<span class="sub">No playable moves in this line.</span>');
 }
 export function show(a) {
-  hideNote(); A.preview = false;
+  hideNote(); A.preview = false; if (A.puzzle) { A.puzzle = null; document.body.classList.remove('puzzle'); }
   const pr = practicing();
   if (pr) drawMoves(A.mi); // only the moves played so far
   // in practice the PGN's arrows could give the next move away; practice records reviews itself
@@ -182,6 +182,7 @@ export async function setPlay(v) {
   } catch (e) { /* wake lock refused */ }
 }
 export function step(d) {
+  if (A.puzzle) return; // solving a puzzle (Train)
   if (A.preview && previewStep(d)) return; // a game is on the board (Games)
   const w = A.playing, o = A.mi; A.mi = Math.max(0, Math.min(A.cur.n, A.mi + d)); show(A.mi === o + 1); if (w) tick(); }
 

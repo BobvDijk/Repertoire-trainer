@@ -45,5 +45,6 @@ export const A = {
   WEAK: [],
   rebuildDue: false,
   atDue: false,
+  puzzle: null, // a puzzle from your games is on the board (Train): {p: {id, g, m}, ...}
   preview: false, // the board shows something else than the line (a mistake from a game); a tap goes back
 };
