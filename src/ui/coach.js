@@ -6,6 +6,7 @@ import { RV } from './games.js';
 import { DAYS, DEFAULT_TIME, suggest, withOverrides, homework, minutesOn, dayIndex, doneSince, startOfDay, weekReport, goalPace } from '../coach.js';
 import { progressStats, weakMoves } from '../stats.js';
 import { moveLabel } from '../position.js';
+import { pace } from './timing.js';
 import { lossBreakdown } from '../analysis.js';
 import { kindOf } from '../cards.js';
 import { puzzleCounts } from './puzzles.js';
@@ -24,7 +25,7 @@ function lost() {
 }
 /** Everything the coach looks at. moves: {due, new} from the repertoire; games: to review. */
 export function coachData(moves, games) {
-  return { moves: moves || { due: 0, new: 0 }, puzzles: puzzleCounts(), plans: planCounts(), drills: drillCounts(), games, lost: lost() };
+  return { moves: moves || { due: 0, new: 0 }, puzzles: puzzleCounts(), plans: planCounts(), drills: drillCounts(), games, lost: lost(), sec: pace() };
 }
 export const mixFor = data => withOverrides(suggest(data), S.mix || {});
 const dateKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');

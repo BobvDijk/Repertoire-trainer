@@ -11,6 +11,7 @@ import { tbUrl, parseTb, goalOf, judge, bestReply } from '../tablebase.js';
 import { cardId, summary, dueList, recordRight, recordWrong } from '../cards.js';
 import { gameOverText } from '../engine.js';
 import { Chess } from '../../vendor/chess.mjs';
+import { measure } from './timing.js';
 
 export const HOLD_MOVES = 12; // a draw is held after this many of your moves
 const GAMES = 300;
@@ -60,7 +61,7 @@ export function startDrills() {
 }
 async function next() {
   if (!D.queue.length) { stopDrills(); return; }
-  Object.assign(D, { it: D.queue.shift(), miss: 0, done: false, busy: true, moves: 0, goal: null, msg: '' }); D.n++;
+  Object.assign(D, { it: D.queue.shift(), miss: 0, done: false, busy: true, moves: 0, goal: null, msg: '', t0: Date.now() }); D.n++;
   D.g = new Chess(D.it.fen); D.me = D.g.turn();
   A.drill = D; A.preview = D; document.body.classList.add('puzzle');
   A.flip = D.me === 'b'; drawBoard(D.g.fen(), null); drawArrows('');
@@ -81,7 +82,7 @@ export function stopDrills() {
 function saveSoon() { clearTimeout(A.et); A.et = setTimeout(saveCards, 500); }
 function finish(ok, h) {
   if (!D.miss) { (ok ? recordRight : recordWrong)(A.cards, D.it.cid); saveSoon(); }
-  D.done = true; render(); msg(h);
+  D.done = true; measure('endgame', Date.now() - D.t0); render(); msg(h);
 }
 function ended() { // after any move: is the drill over?
   const g = D.g, t = gameOverText(g.fen()), lm = last(g);

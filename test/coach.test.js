@@ -73,3 +73,9 @@ test('the week: what you did, days trained, homework met, moves learned', async 
   assert.equal(goalPace(150, 150, '2026-12-25', now).done, true);
   assert.equal(goalPace(10, 150, '2026-12-01', now).late, true);
 });
+
+test('homework is sized by your pace when it is known', () => {
+  const mix = [{ id: 'mistakes', pct: 100 }];
+  assert.equal(homework(10, mix, { ...data, puzzles: { due: 50, new: 0 } })[0].n, 10);          // 60 s a puzzle
+  assert.equal(homework(10, mix, { ...data, puzzles: { due: 50, new: 0 }, sec: { puzzle: 30 } })[0].n, 20);
+});

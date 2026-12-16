@@ -12,6 +12,7 @@ import { analyse, gameOverText } from '../engine.js';
 import { toWhite } from '../analysis.js';
 import { evalText } from './mistakes.js';
 import { Chess } from '../../vendor/chess.mjs';
+import { measure } from './timing.js';
 
 export const CHECK_MS = 1000; // Stockfish's thinking time for a move that isn't the known best one
 const SIGN = { blunder: '??', mistake: '?' };
@@ -62,7 +63,7 @@ export function startPuzzles() {
 }
 function nextPuzzle() {
   if (!P.queue.length) { stopPuzzles(); return; }
-  P.p = P.queue.shift(); P.n++; P.miss = 0; P.done = false; P.busy = false;
+  P.p = P.queue.shift(); P.n++; P.miss = 0; P.done = false; P.busy = false; P.t0 = Date.now();
   A.puzzle = P; A.preview = P; document.body.classList.add('puzzle');
   const { g, m } = P.p, sans = g.m.split(' ');
   let last = null; // the opponent's move before
@@ -83,7 +84,7 @@ function finish(right, h, mv) {
   const { m } = P.p, b = new Chess(m.fen);
   let best = null; try { best = b.move(m.best); } catch (e) { /* not legal */ }
   if (!P.miss) { (right ? recordRight : recordWrong)(A.cards, P.p.id); saveSoon(); }
-  P.done = true;
+  P.done = true; measure('puzzle', Date.now() - P.t0);
   drawArrows((mv && mv.san !== m.best ? 'R' + mv.from + mv.to + ',' : '') + (best ? 'G' + best.from + best.to : ''));
   render(); msg(h);
 }

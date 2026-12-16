@@ -77,7 +77,8 @@ src/ui/               UI modules (page wiring), one per feature:
   notes.js              your notes and plans per position, and reviewing them in Train
   playout.js            playing a position out against Stockfish
   drills.js             Train: endgame drills against the tablebase
-  coach.js              Plan: time per weekday, the split, today's homework, streak
+  coach.js              Plan: time per weekday, the split, today's homework, streak, goals, report
+  timing.js             how long items take you (for sizing homework)
 src/pgn.js            PGN parsing -> chapters and lines
 src/position.js       position keys, line preparation, repertoire index, game analysis, tree graph
 src/cards.js          cards: everything you train, one spaced-repetition schedule

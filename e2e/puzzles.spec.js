@@ -29,6 +29,7 @@ test('Train: puzzles from the mistakes in your games', async ({ page, context })
   await tapMove(page, 'f3', 'd4');
   await expect(page.locator('#pzm')).toContainText('✓ Nxd4 — that’s the engine’s move.');
   await expect(page.locator('#pzgame')).toHaveAttribute('href', 'https://lichess.org/an1/white#6');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rp-set')).secm.puzzle)).toBeGreaterThan(0); // your pace, for the coach
   await page.click('#pznext');                                                      // nothing else due: back to practice
   await expect(page.locator('#pz.on')).toHaveCount(0);
   await expect(page.locator('#pr')).toBeVisible();

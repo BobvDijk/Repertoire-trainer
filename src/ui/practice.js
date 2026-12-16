@@ -7,6 +7,7 @@ import { edgeKeys, isWhitePly, moveLabel, posKeys } from '../position.js';
 import { recordMistake, recordReview } from '../smart.js';
 import { setTab } from './tree.js';
 import { secFromMode } from './sections.js';
+import { measure } from './timing.js';
 
 /* ---------- practice: the app plays the opponent, you play your own moves ---------- */
 export const PR = { wait: false, miss: 0, right: 0, wrong: 0, t: null };
@@ -47,12 +48,12 @@ export function prStep() {
     PR.t = setTimeout(() => { A.mi = i; recordReview(A.cards, edgeKeys(A.cur)[A.mi]); cardsChanged(); show(true); prStep(); }, A.mi ? 600 : 900);
     return;
   }
-  PR.wait = true; PR.miss = 0;
+  PR.wait = true; PR.miss = 0; PR.t0 = Date.now();
   $('#prshow').classList.remove('hide');
   prMsg('Your move' + (A.mi ? ' after ' + moveLabel(A.cur, A.mi, A.cur.mv[A.mi].san) : '') + '.');
 }
 function prRight(L, i) {
-  if (!PR.miss) { recordReview(A.cards, edgeKeys(L)[i]); cardsChanged(); PR.right++; prScore(); }
+  if (!PR.miss) { recordReview(A.cards, edgeKeys(L)[i]); cardsChanged(); PR.right++; prScore(); measure('move', Date.now() - PR.t0); }
 }
 function prWrong() {
   if (!PR.miss) { recordMistake(A.cards, edgeKeys(A.cur)[A.mi + 1]); cardsChanged(); PR.wrong++; prScore(); }

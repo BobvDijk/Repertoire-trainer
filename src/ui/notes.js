@@ -7,6 +7,7 @@ import { posKeys } from '../position.js';
 import { planNotes, setNote } from '../notes.js';
 import { summary, dueList, recordRight, recordWrong } from '../cards.js';
 import { secRefresh } from './sections.js';
+import { measure } from './timing.js';
 
 A.NOTES = load('rp-notes', {});
 const saveNotes = () => { store('rp-notes', A.NOTES); A.syncDirty('notes'); };
@@ -74,7 +75,7 @@ export function startPlans() {
 }
 function next() {
   if (!R.queue.length) { stopPlans(); return; }
-  R.it = R.queue.shift(); R.n++; R.shown = false; R.done = false;
+  R.it = R.queue.shift(); R.n++; R.shown = false; R.done = false; R.t0 = Date.now();
   A.planCard = R; A.preview = R; document.body.classList.add('puzzle');
   A.flip = R.it.s === 'b'; drawBoard(R.it.f, null); drawArrows('');
   render();
@@ -86,7 +87,7 @@ export function stopPlans() {
 }
 function grade(ok) {
   (ok ? recordRight : recordWrong)(A.cards, R.it.id); clearTimeout(A.et); A.et = setTimeout(saveCards, 500);
-  R.done = true; render();
+  R.done = true; measure('plan', Date.now() - R.t0); render();
 }
 $('#train').addEventListener('click', e => {
   if (e.target.closest('#pngo')) startPlans();
