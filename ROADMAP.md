@@ -55,8 +55,8 @@ Each milestone ships as one or more pull requests.
 - [x] **Change it yourself** (minutes or %); the rest adjusts, your changes stay, and
       "Reset to suggested" brings the suggestion back.
 - [x] **Today's homework** from that plan, sized by how long things take (typical times for now); streak and week progress.
-- [ ] Weekly report: what you did, what improved, weak spots, next week's suggestion.
-- [ ] Goals, e.g. "know my Black repertoire by March".
+- [x] Weekly report: what you did, what improved, weak spots, next week's suggestion.
+- [x] Goals, e.g. "know my Black repertoire by March".
 
 ## Constraints
 - Stockfish lite is slower on phones: analysis runs in the background and is saved.

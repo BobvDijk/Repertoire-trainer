@@ -3,7 +3,9 @@
 import { $, S, esc, save } from './dom.js';
 import { A } from './state.js';
 import { RV } from './games.js';
-import { DAYS, DEFAULT_TIME, suggest, withOverrides, homework, minutesOn, dayIndex, doneSince, startOfDay } from '../coach.js';
+import { DAYS, DEFAULT_TIME, suggest, withOverrides, homework, minutesOn, dayIndex, doneSince, startOfDay, weekReport, goalPace } from '../coach.js';
+import { progressStats, weakMoves } from '../stats.js';
+import { moveLabel } from '../position.js';
 import { lossBreakdown } from '../analysis.js';
 import { kindOf } from '../cards.js';
 import { puzzleCounts } from './puzzles.js';
@@ -32,11 +34,12 @@ export function today(data) {
   const mins = minutesOn(S.tt), mix = mixFor(data), hw = homework(mins, mix, data), done = doneSince(A.cards, kindOf, startOfDay());
   const items = hw.map(h => ({ ...h, done: Math.min(h.n, done[h.kind] || 0) }));
   const goal = items.reduce((s, h) => s + h.n, 0), did = items.reduce((s, h) => s + h.done, 0);
-  return { mins, mix, items, goal, did };
+  return { mins, mix, items, goal, did, kinds: done };
 }
 /** Remember how today went (for the streak and the week): {date: [done, goal]}, the last 60 days. */
 export function logDay(t) {
-  const days = { ...(S.days || {}) }, k = dateKey(), v = [t.did, t.goal];
+  const known = A.lines.length ? progressStats(A.lines, A.chapters, A.cards).total.known : undefined;
+  const days = { ...(S.days || {}) }, k = dateKey(), v = [t.did, t.goal, t.kinds, ...(known !== undefined ? [known] : [])];
   if (JSON.stringify(days[k]) === JSON.stringify(v)) return;
   days[k] = v;
   for (const d of Object.keys(days).sort().slice(0, -60)) delete days[d];
@@ -74,15 +77,54 @@ export function renderCoach(moves, games) {
     + t.mix.map(a => '<div class="mixr"><div class="row"><b>' + esc(a.name) + '</b><span style="flex:1"></span>'
       + '<input type="number" class="mixp" data-id="' + a.id + '" min="0" max="100" step="5" value="' + a.pct + '">%' + (a.mine ? ' <span class="sub">(yours)</span>' : '') + '</div>'
       + '<span class="hwbar wide"><i style="width:' + a.pct + '%"></i></span><div class="sub">' + esc(a.reason) + '</div></div>').join('');
+  h += goalsHtml() + reportHtml(t);
   // minutes per weekday
   const tt = S.tt || DEFAULT_TIME;
   h += '<h4 style="margin-top:14px">Training time</h4><div class="row ttrow">' + DAYS.map((d, i) => '<label>' + d + '<input type="number" class="ttd" data-i="' + i + '" min="0" max="600" step="5" value="' + (+tt[i] || 0) + '"></label>').join('') + '</div><div class="sub">Minutes per day.</div>';
   $('#plan').innerHTML = h;
 }
+// Goals: know your White / Black repertoire by a date
+function goalsHtml() {
+  const sides = ['w', 'b'].filter(sd => A.lines.some(l => (l.side || 'w') === sd)), G = S.goals || {};
+  if (!sides.length) return '';
+  return '<h4 style="margin-top:14px">Goals</h4>' + sides.map(sd => {
+    const st = progressStats(A.lines.filter(l => (l.side || 'w') === sd), A.chapters, A.cards).total, by = G[sd];
+    const p = by ? goalPace(st.known, st.all, by) : null;
+    return '<div class="mixr"><div class="row"><b>Know my ' + (sd === 'b' ? '⚫ Black' : '⚪ White') + ' repertoire by</b><input type="date" class="goald" data-s="' + sd + '" value="' + (by || '') + '">'
+      + (by ? '<button class="goalx" data-s="' + sd + '" ' + small + '>✕</button>' : '') + '</div>'
+      + '<span class="hwbar wide"><i style="width:' + (st.all ? Math.round(100 * st.known / st.all) : 0) + '%"></i></span><div class="sub">' + st.known + ' of ' + st.all + ' moves known'
+      + (p ? (p.done ? ' · done!' : p.late ? ' · the date has passed: pick a new one' : ' · about ' + p.perDay + ' a day to get there (' + p.daysLeft + ' days left)') : '') + '</div></div>';
+  }).join('');
+}
+// The week: what you did, what improved, weak spots, and next week's split
+const ptsTxt = v => v ? v.toFixed(2).replace(/^0/, '') : '0';
+function reportHtml(t) {
+  const r = weekReport(S.days || {}), K = r.byKind, parts = [[K.move, 'move'], [K.puzzle, 'puzzle'], [K.plan, 'plan'], [K.endgame, 'endgame drill']].filter(([k]) => k).map(([k, w]) => k + ' ' + w + (k === 1 ? '' : 's'));
+  let h = '<details class="lp" id="week"' + (dayIndex() === 0 ? ' open' : '') + '><summary><b>Your week</b> <span class="sub">' + r.done + ' items on ' + r.daysTrained + ' day' + (r.daysTrained === 1 ? '' : 's') + '</span></summary><ul class="wk">';
+  h += '<li>You did ' + r.done + ' of ' + r.goal + ' homework items' + (parts.length ? ': ' + parts.join(', ') : '') + '; homework done on ' + r.daysMet + ' day' + (r.daysMet === 1 ? '' : 's') + '.</li>';
+  if (r.known && r.known[1] !== r.known[0]) h += '<li>Moves known: ' + r.known[0] + ' → ' + r.known[1] + ' (' + (r.known[1] > r.known[0] ? '+' : '') + (r.known[1] - r.known[0]) + ').</li>';
+  const wk = Date.now() - 7 * 864e5, an = RV.games.slice(0, 100).filter(g => g.ev && g.ev.length), now = an.filter(g => g.t >= wk), before = an.filter(g => g.t < wk);
+  if (now.length && before.length) { const a = lossBreakdown(now).lost, b = lossBreakdown(before).lost; h += '<li>Points lost to mistakes per game: ' + ptsTxt(a) + ' this week, ' + ptsTxt(b) + ' before' + (a < b ? ' — better!' : '') + '.</li>'; }
+  const weak = [];
+  if (an.length) {
+    const lb = lossBreakdown(an), ph = [...lb.phase].sort((x, y) => y.lost - x.lost)[0], op = lb.opening[0];
+    if (ph && ph.lost) weak.push('the ' + ph.key + ' (' + ptsTxt(ph.lost) + ' a game)');
+    if (op && op.lost && op.games > 1) weak.push(op.key + ' (' + ptsTxt(op.lost) + ' a game)');
+  }
+  const wm = A.lines.length ? weakMoves(A.lines, A.cards, 1)[0] : null;
+  if (wm) weak.push(moveLabel(wm.l, wm.i, wm.l.mv[wm.i].san) + ' in your repertoire (wrong ' + wm.misses + '×)');
+  if (weak.length) h += '<li>Weak spots: ' + weak.map(esc).join('; ') + '.</li>';
+  h += '<li>Next week: ' + t.mix.filter(a => a.pct).map(a => esc(a.name) + ' ' + a.pct + '%').join(' · ') + '.</li>';
+  return h + '</ul></details>';
+}
 $('#plan').addEventListener('change', e => {
   const el = e.target;
+  if (el.classList.contains('goald')) { S.goals = { ...(S.goals || {}), [el.dataset.s]: el.value || undefined }; if (!el.value) delete S.goals[el.dataset.s]; save(); $('#plan').dispatchEvent(new Event('coach')); }
   if (el.classList.contains('ttd')) { const tt = [...(S.tt || DEFAULT_TIME)]; tt[+el.dataset.i] = Math.max(0, Math.min(600, Math.round(+el.value || 0))); S.tt = tt; save(); $('#plan').dispatchEvent(new Event('coach')); }
   if (el.classList.contains('mixp')) { S.mix = { ...(S.mix || {}), [el.dataset.id]: Math.max(0, Math.min(100, Math.round(+el.value || 0))) }; save(); $('#plan').dispatchEvent(new Event('coach')); }
 });
-$('#plan').addEventListener('click', e => { if (e.target.closest('#mixreset')) { S.mix = {}; save(); $('#plan').dispatchEvent(new Event('coach')); } });
+$('#plan').addEventListener('click', e => {
+  if (e.target.closest('#mixreset')) { S.mix = {}; save(); $('#plan').dispatchEvent(new Event('coach')); }
+  const x = e.target.closest('.goalx'); if (x) { S.goals = { ...(S.goals || {}) }; delete S.goals[x.dataset.s]; save(); $('#plan').dispatchEvent(new Event('coach')); }
+});
 

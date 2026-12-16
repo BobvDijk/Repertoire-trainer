@@ -60,3 +60,16 @@ test('what you did today, by kind', () => {
   const t = startOfDay(new Date(2026, 11, 16, 15)), cards = { k1: [1, t + 5], k2: [1, t - 5], 'puzzle:x': [0, t + 1, 1], 'endgame:kqk': [1, t + 9] };
   assert.deepEqual(doneSince(cards, kindOf, t), { move: 1, puzzle: 1, plan: 0, endgame: 1 });
 });
+
+test('the week: what you did, days trained, homework met, moves learned', async () => {
+  const { weekReport, goalPace } = await import('../src/coach.js');
+  const now = new Date(2026, 11, 16, 12);
+  const days = { '2026-12-09': [0, 10, {}, 40], '2026-12-10': [12, 10, { move: 10, puzzle: 2 }, 42], '2026-12-14': [5, 10, { move: 5 }, 45], '2026-12-16': [10, 10, { endgame: 1, move: 9 }, 50] };
+  const r = weekReport(days, now);
+  assert.deepEqual(r, { done: 27, goal: 30, daysTrained: 3, daysMet: 2, byKind: { move: 24, puzzle: 2, plan: 0, endgame: 1 }, known: [40, 50] });
+  assert.equal(weekReport({}, now).known, null);
+
+  assert.deepEqual(goalPace(50, 150, '2026-12-25', now), { left: 100, daysLeft: 10, perDay: 10, done: false, late: false });
+  assert.equal(goalPace(150, 150, '2026-12-25', now).done, true);
+  assert.equal(goalPace(10, 150, '2026-12-01', now).late, true);
+});

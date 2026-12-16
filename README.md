@@ -35,7 +35,8 @@ Data is stored on the device (localStorage). The app only goes online for the op
 - **Plan** (coach): your training time per weekday; a suggested split over repertoire, game mistakes,
   middlegames and endgames from what's due and where you lose points (change any share, the rest
   adjusts; reset to the suggestion); today's homework from it, with what you've done, your streak
-  and the week so far.
+  and the week so far; goals ("know my Black repertoire by March") with the pace to get there; and
+  a weekly report: what you did, what improved, weak spots and next week's split.
 - **Puzzles from your games** (Train): the position before each of your mistakes and blunders; find a
   better move. The engine's move counts, and so does another move Stockfish finds about as good.
   Puzzles are reviewed on the same schedule as your repertoire moves. (Your games stay on the device

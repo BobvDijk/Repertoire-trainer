@@ -30,3 +30,18 @@ test('Plan: time per weekday, the split (change it, reset it), and today\'s home
   await page.click('#secp');
   await expect(plan.locator('.hw', { hasText: 'Repertoire' })).toContainText(/[1-9]\d*\/\d+/);
 });
+
+test('Plan: goals by a date, and the weekly report', async ({ page }) => {
+  await loadSample(page);
+  await page.click('#secp');
+  const plan = page.locator('#plan');
+  const goal = plan.locator('.goald').first();
+  const by = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 9); return d.toISOString().slice(0, 10); });
+  await goal.fill(by); await goal.dispatchEvent('change');
+  await expect(plan.locator('.mixr', { hasText: 'repertoire by' }).first()).toContainText(/0 of \d+ moves known · about \d+ a day to get there \((9|10) days left\)/);
+  await page.click('#week summary');
+  await expect(plan.locator('#week')).toContainText(/You did 0 of \d+ homework items/);
+  await expect(plan.locator('#week')).toContainText('Next week: Repertoire');
+  await plan.locator('.goalx').first().click();
+  await expect(plan.locator('.goalx')).toHaveCount(0);
+});

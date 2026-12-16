@@ -104,3 +104,32 @@ export function doneSince(cards, kindOf, since) {
   return out;
 }
 export const startOfDay = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+/**
+ * The last 7 days (today included) from the day log {date: [done, goal, {kind: n}, known moves]}:
+ * {done, goal, daysTrained, daysMet, byKind, known: [7 days ago or the first day logged, today] or null}.
+ */
+export function weekReport(days, now = new Date()) {
+  const out = { done: 0, goal: 0, daysTrained: 0, daysMet: 0, byKind: { move: 0, puzzle: 0, plan: 0, endgame: 0 }, known: null };
+  let first = null, last = null;
+  for (let i = 6; i >= 0; i--) {
+    const v = days[dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i))]; if (!v) continue;
+    out.done += v[0]; out.goal += v[1]; if (v[0] > 0) out.daysTrained++; if (v[1] > 0 && v[0] >= v[1]) out.daysMet++;
+    for (const k in out.byKind) out.byKind[k] += (v[2] && v[2][k]) || 0;
+    if (v[3] !== undefined) { if (first === null) first = v[3]; last = v[3]; }
+  }
+  const before = days[dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7))];
+  if (before && before[3] !== undefined) first = before[3];
+  if (first !== null) out.known = [first, last];
+  return out;
+}
+
+/**
+ * A goal like "know my Black repertoire by March": known and all moves, the date (YYYY-MM-DD).
+ * Returns {left, daysLeft, perDay (moves to learn a day), done, late}.
+ */
+export function goalPace(known, all, by, now = new Date()) {
+  const end = new Date(by + 'T23:59:59'), daysLeft = Math.max(0, Math.ceil((end - now) / 864e5)), left = Math.max(0, all - known);
+  return { left, daysLeft, perDay: left ? Math.ceil(left / Math.max(1, daysLeft)) : 0, done: !left, late: !!left && daysLeft === 0 };
+}
