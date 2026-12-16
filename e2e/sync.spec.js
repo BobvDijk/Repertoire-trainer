@@ -93,3 +93,26 @@ test('security rules: users only reach their own data', async ({ request }) => {
   expect((await request.patch(doc('other'), { ...as(one.idToken), data: body() })).status()).toBe(403);
   expect((await request.patch(doc('state'), { ...as(one.idToken), data: body({ evil: { stringValue: 'x' } }) })).status()).toBe(403);
 });
+
+test('another device opens where you left off', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const email = 'e2eat' + Date.now() + '@example.com';
+  const A = await device(browser);
+  await A.page.fill('#syemail', email); await A.page.fill('#sypw', 'secret123'); await A.page.click('#syup');
+  await expect(status(A.page)).toContainText('Synced');
+  await A.page.click('#sample');
+  const opt = A.page.locator('#chap option', { hasText: '⚫' }).first(), name = await opt.textContent();
+  await A.page.selectOption('#chap', await opt.getAttribute('value'));
+  await A.page.click('#mv span[data-i="2"]');
+  const line = await A.page.locator('#lname').textContent(), mv = await A.page.locator('#mv span.on').textContent();
+  await A.page.waitForTimeout(500);
+  await A.page.click('#load2'); await A.page.click('#synow'); await expect(status(A.page)).toContainText(/Synced \d/);
+
+  const B = await device(browser);
+  await B.page.fill('#syemail', email); await B.page.fill('#sypw', 'secret123'); await B.page.press('#sypw', 'Enter');
+  await expect(B.page.locator('#player')).toBeVisible({ timeout: 15_000 });
+  await expect(B.page.locator('#chap option:checked')).toHaveText(name);
+  await expect(B.page.locator('#lname')).toHaveText(line);
+  await expect(B.page.locator('#mv span.on')).toHaveText(mv);
+  expect(A.errors).toEqual([]); expect(B.errors).toEqual([]);
+});

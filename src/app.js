@@ -317,11 +317,20 @@ function refreshPlayer(resume) {
   setPlay(false); if (!(resume && resumeAt())) setPool(-1); rvRender();
 }
 // Where you were (this device): the chapter, and in view modes the line and move, to pick up from next time.
-let atT = null;
+// Synced with progress, so another device opens where you left off, as long as you haven't started there yet.
+let atT = null, touched = false; // touched: you've tapped or typed since the app opened (or came back to the front)
+document.addEventListener('pointerdown', () => { touched = true; }, true);
+document.addEventListener('keydown', () => { touched = true; }, true);
+document.addEventListener('change', () => { touched = true; }, true);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') touched = false; });
 function saveAt() {
-  if (!cur || (QZ && QZ.on)) return;
+  if (!cur || (QZ && QZ.on) || !touched) return; // only where you went yourself (not where the app put you)
   const a = { c: baseCi >= 0 ? chapters[baseCi].name : null, id: cur.id, mi };
-  clearTimeout(atT); atT = setTimeout(() => store('rp-at', a), 300);
+  clearTimeout(atT); atT = setTimeout(() => {
+    const o = load('rp-at', null);
+    if (o && o.c === a.c && o.id === a.id && o.mi === a.mi) return;
+    store('rp-at', { ...a, t: Date.now() }); syncDirty('progress');
+  }, 300);
 }
 function resumeAt() {
   const a = load('rp-at', null); if (!a) return false;
@@ -1161,9 +1170,9 @@ function syncRead(k) {
   if (k === 'pgn-w' || k === 'pgn-b') return TX[k[4]] || '';
   if (k === 'state') return { set: { ...S }, opt: { w: OPT.w, b: OPT.b }, rm: { w: RM.w, b: RM.b }, add: { w: ADD.w, b: ADD.b },
     lichess: { accs: RV.accs.map(x => x.u), af: RV.af, reviewed: capReviewed([...REV]), fed: capReviewed([...FED]) } };
-  if (k === 'progress') return { seen: [...seen], pos: [...seenPos], edges, resetAt, evals: EV };
+  if (k === 'progress') { const at = load('rp-at', null); return { seen: [...seen], pos: [...seenPos], edges, resetAt, evals: EV, ...(at ? { at } : {}) }; }
 }
-let rebuildDue = false;
+let rebuildDue = false, atDue = false;
 function syncWrite(k, v) {
   if (k === 'pgn-w' || k === 'pgn-b') {
     const sd = k[4]; TX[sd] = v || '';
@@ -1190,12 +1199,20 @@ function syncWrite(k, v) {
     edges = v.edges || {}; store('rp-edges', edges);
     resetAt = v.resetAt || 0; store('rp-reset-at', resetAt);
     EV = v.evals || EV; store('rp-evals', EV);
+    const at = load('rp-at', null);
+    if (v.at && (!at || v.at.t > at.t)) { store('rp-at', v.at); if (!touched) atDue = true; }
     PE = null; if (cur) updProg();
   }
   clearTimeout(syncWrite.t); syncWrite.t = setTimeout(applyRebuild, 0);
 }
 // After repertoires or removals arrived from another device: rebuild and show them.
 function applyRebuild() {
+  if (atDue && !rebuildDue) { // newer place from another device, and you haven't started here yet
+    atDue = false;
+    if (!touched && lines.length && !$('#player').classList.contains('hide') && !(QZ && QZ.on)) { setPlay(false); resumeAt(); }
+    return;
+  }
+  atDue = false;
   if (!rebuildDue) return;
   rebuildDue = false;
   const onPlayer = !$('#player').classList.contains('hide'), had = !!cur;
