@@ -18,6 +18,8 @@
 <button id="gex" title="Exit glance mode">✕</button>
 <h1><span>♞ Repertoire Player</span><span class="row"><button id="glb" class="hide">▣ Glance</button><button id="pop" class="hide">⧉ Pop out</button><button id="load2" class="hide">Repertoires</button></span></h1>
 
+<nav id="secs" class="row" aria-label="Sections"><button id="secr" data-sec="repertoire">Repertoire</button><button id="secg" data-sec="games">Games<span id="secgn" class="badge"></span></button><button id="sect" data-sec="train">Train<span id="sectn" class="badge"></span></button><button id="secp" data-sec="plan">Plan</button></nav>
+
 <div id="empty" class="card">
   <div id="sync" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--bd)">
     <b>Sync across devices</b><div class="sub" id="systat"></div>
@@ -64,7 +66,7 @@
       <button id="fl" title="Flip board">⇅ Flip</button>
     </div>
     <div class="card hide" id="note"></div>
-    <div class="card">
+    <div class="card" id="set">
       <div class="row" style="gap:18px">
         <label>Move <input type="range" id="spd" min="0.1" max="1" step="0.05"><span id="spdv"></span></label>
         <label>Pause between lines <input type="range" id="pau" min="0" max="2" step="0.1"><span id="pauv"></span></label>
@@ -81,6 +83,8 @@
         <button id="rst" style="padding:4px 10px">Reset progress</button>
       </div>
     </div>
+    <div class="card" id="train"></div>
+    <div class="card" id="plan"></div>
     <div class="card hide" id="pr"><div class="row"><b>Practice</b><span class="sub" id="prs"></span></div>
       <div id="prm" style="margin:8px 0"></div>
       <div class="row"><button id="prshow" class="hide">Show move</button><button id="prpeek">🔍 Look around</button><button id="prskip">Next line</button><button id="prall" class="hide">✕ All lines</button></div></div>
@@ -92,17 +96,19 @@
       <div class="row hide" id="rvaddrow" style="margin-top:8px"><input id="rvu" class="inp" placeholder="Lichess username" autocapitalize="off" autocomplete="off"><button id="rvadd" class="p">Link account</button></div>
       <div class="row hide" id="rvfilt" style="margin-top:8px"><select id="rva" class="hide"></select><select id="rvc"><option value="">Both colours</option><option value="w">White</option><option value="b">Black</option></select></div>
       <div class="sub" id="rvst" style="margin:6px 0"></div><div id="rvout"></div></details>
+    <div class="card hide" id="gm"></div>
     <div class="card" id="ex">
       <div class="row"><b>Explore</b><button id="exgo">⚓ Only lines from here</button><button id="exroot">⌂ Start</button><button id="evgo">⚖ Evaluate</button><a id="lichess" class="btn" target="_blank" rel="noopener" title="Open this position in the Lichess analysis board">↗ Lichess</a><button id="exoff" class="hide">✕ All lines</button><button id="rmmv">🗑 Remove move</button></div>
       <div class="sub" id="expath" style="margin:6px 0"></div>
       <div class="row" id="exmv"></div>
     </div>
     <div class="card cm" id="cm"></div>
-    <div class="row" id="tabs" style="margin-bottom:6px"><button id="tabm" class="p">Moves</button><button id="tabt">Tree</button><button id="tabp">Progress</button><button id="tabb">Book</button><span style="flex:1"></span><button id="tcol" class="hide" style="padding:4px 10px">Collapse all</button><button id="texp" class="hide" style="padding:4px 10px">Expand all</button></div>
+    <div class="row" id="tabs" style="margin-bottom:6px"><button id="tabm" class="p">Moves</button><button id="tabt">Tree</button><button id="tabp">Progress</button><button id="tabb">Book</button><button id="tabg">Middlegames</button><span style="flex:1"></span><button id="tcol" class="hide" style="padding:4px 10px">Collapse all</button><button id="texp" class="hide" style="padding:4px 10px">Expand all</button></div>
     <div class="card moves" id="mv"></div>
     <div class="card hide" id="tree"></div>
     <div class="card hide" id="stats"></div>
     <div class="card hide" id="book"></div>
+    <div class="card hide" id="mid"></div>
   </div>
 </div>
 </div>

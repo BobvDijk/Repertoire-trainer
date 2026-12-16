@@ -1,6 +1,7 @@
 // Lichess game review: fetch URL, NDJSON parsing, merging, and grouping of the
 // points where games left the repertoire.
 import { analyzeGame } from './position.js';
+import { fromLichessAnalysis } from './analysis.js';
 
 /** Lichess analysis board for a position (FEN), turned to `side` ('w' | 'b'). No account needed. */
 export const lichessAnalysisUrl = (fen, side) =>
@@ -8,14 +9,16 @@ export const lichessAnalysisUrl = (fen, side) =>
 
 export function lichessGamesUrl(user, max, since = 0) {
   return 'https://lichess.org/api/games/user/' + encodeURIComponent(user) +
-    '?moves=true&tags=false&clocks=false&evals=false&opening=false&max=' + max +
+    '?moves=true&tags=false&clocks=true&evals=true&opening=true&max=' + max +
     (since ? '&since=' + (since + 1) : '');
 }
 
 /**
  * Parse the Lichess NDJSON export into compact games for `user`:
- * {id, c:'w'|'b', m:'e4 e5 ...', t:createdAt, res:'w'|'d'|'l'}. Skips variants and
- * games without moves. Returns {games, last} where last = newest createdAt seen.
+ * {id, c:'w'|'b', m:'e4 e5 ...', t:createdAt, res:'w'|'d'|'l', sp: speed, tc: [initial, increment] (s),
+ *  op: opening name, rt: your rating, and when Lichess has them: ck: clock after each move (s),
+ *  ev: evaluations (see analysis.js), bs: {ply: best move (UCI)}, acc: your accuracy}.
+ * Skips variants and games without moves. Returns {games, last} where last = newest createdAt seen.
  */
 export function parseLichessGames(ndjson, user, last = 0) {
   const games = [], lc = user.toLowerCase();
@@ -26,8 +29,20 @@ export function parseLichessGames(ndjson, user, last = 0) {
     const nm = p => p && p.user && p.user.name.toLowerCase();
     const w = nm(j.players.white) === lc;
     if (!w && nm(j.players.black) !== lc) continue;
-    games.push({ id: j.id, a: lc, c: w ? 'w' : 'b', m: j.moves, t: j.createdAt,
-      res: !j.winner ? 'd' : ((j.winner === 'white') === w ? 'w' : 'l') });
+    const me = w ? j.players.white : j.players.black;
+    const g = { id: j.id, a: lc, c: w ? 'w' : 'b', m: j.moves, t: j.createdAt,
+      res: !j.winner ? 'd' : ((j.winner === 'white') === w ? 'w' : 'l') };
+    if (j.speed) g.sp = j.speed;
+    if (j.clock) g.tc = [j.clock.initial, j.clock.increment];
+    if (j.opening && j.opening.name) g.op = j.opening.name;
+    if (me.rating) g.rt = me.rating;
+    if (Array.isArray(j.clocks) && j.clocks.length) g.ck = j.clocks.map(c => Math.round(c / 100));
+    if (Array.isArray(j.analysis) && j.analysis.length) {
+      const { ev, bs } = fromLichessAnalysis(j.analysis);
+      g.ev = ev; if (Object.keys(bs).length) g.bs = bs;
+      if (me.analysis && me.analysis.accuracy !== undefined) g.acc = me.analysis.accuracy;
+    }
+    games.push(g);
     last = Math.max(last, j.createdAt);
   }
   return { games, last };
@@ -38,9 +53,13 @@ export function parseLichessGames(ndjson, user, last = 0) {
  * game between two of your own accounts is kept once for each side.
  */
 export const gameKey = g => (g.a || '') + ':' + g.id;
-export function mergeGames(old, add, cap = 3000) {
+export function mergeGames(old, add, cap = 3000, detail = 400) {
   const ids = new Set(old.map(gameKey));
-  return add.filter(g => !ids.has(gameKey(g))).concat(old).sort((a, b) => b.t - a.t).slice(0, cap);
+  return trimDetail(add.filter(g => !ids.has(gameKey(g))).concat(old).sort((a, b) => b.t - a.t).slice(0, cap), detail);
+}
+/** Keep evaluations and clocks for the newest `detail` games only (they take most of the space). */
+export function trimDetail(games, detail = 400) {
+  return games.map((g, i) => i < detail || !(g.ev || g.ck || g.bs) ? g : (({ ev, ck, bs, ...rest }) => rest)(g));
 }
 
 /** "1.e4 e5 2.Nf3" for the first n plies of a game. */

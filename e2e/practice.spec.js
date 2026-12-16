@@ -57,7 +57,8 @@ test('another move of your repertoire is accepted', async ({ page }) => {
 test('leaving practice brings everything back', async ({ page }) => {
   await loadPgn(page, '[Event "P"]\n\n1. e4 e5 2. Nf3 *');
   await practice(page);
-  await page.selectOption('#mode', 'full');
+  await page.click('#secr');                                           // back to the mode you were in
+  await expect(page.locator('#mode')).toHaveValue('full');
   await expect(page.locator('#pr')).toBeHidden();
   for (const s of ['#tabs', '#ex', '#pp']) await expect(page.locator(s), s).toBeVisible();
   await expect(page.locator('#mv span')).toHaveText(['e4', 'e5', 'Nf3']);

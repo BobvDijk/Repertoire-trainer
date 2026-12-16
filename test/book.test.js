@@ -33,7 +33,7 @@ test('parseExplorer: shares and results from your side', () => {
   assert.deepEqual(w.moves.map(m => [m.san, m.n, +m.share.toFixed(3), m.w, +m.score.toFixed(2)]), [['d4', 100, 0.667, 0.6, 0.7], ['Nc3', 50, 0.333, 0.4, 0.5]]);
   const b = parseExplorer(data, 'b');
   assert.equal(b.moves[0].w, 0.2); assert.equal(b.moves[0].l, 0.6);
-  assert.deepEqual(parseExplorer({}, 'w'), { total: 0, opening: '', moves: [] });
+  assert.deepEqual(parseExplorer({}, 'w'), { total: 0, opening: '', moves: [], games: [] });
 });
 
 test('commonReplies keeps replies played in at least 5% of games', () => {
@@ -54,4 +54,16 @@ test('rating from a Lichess user: best established blitz/rapid/classical rating'
 
 test('shortCount', () => {
   assert.deepEqual([shortCount(950), shortCount(1234), shortCount(2000), shortCount(2345678)], ['950', '1.2k', '2k', '2.3M']);
+});
+
+test('parseExplorer: the top games through a position (Masters)', () => {
+  const data = { moves: [{ uci: 'c7c5', san: 'c5', white: 3, draws: 3, black: 4 }], topGames: [
+    { id: 'abc123', uci: 'c7c5', winner: 'black', white: { name: 'Anand, V.', rating: 2780 }, black: { name: 'Kasparov, G.', rating: 2850 }, year: 1995 },
+    { id: 'def456', uci: 'g8f6', winner: null, white: { name: 'X' }, black: { name: 'Y' } },
+  ] };
+  const p = parseExplorer(data, 'b');
+  assert.deepEqual(p.games[0], { id: 'abc123', white: 'Anand, V.', wr: 2780, black: 'Kasparov, G.', br: 2850, res: '0-1', year: 1995, san: 'c5' });
+  assert.equal(p.games[1].res, '½-½'); assert.equal(p.games[1].san, '');
+  assert.deepEqual(parseExplorer({ moves: [] }, 'w').games, []);
+  assert.equal(new URL(explorerUrl('masters', START)).searchParams.get('topGames'), '8');
 });

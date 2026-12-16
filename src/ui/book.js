@@ -62,7 +62,9 @@ export async function renderBook() {
           + '<span class="bkn">' + pctTxt(m.share) + ' · ' + shortCount(m.n) + '</span>'
           + '<span class="bkbar" title="win ' + pctTxt(m.w) + ' / draw ' + pctTxt(m.d) + ' / loss ' + pctTxt(m.l) + ' for you"><i class="bw" style="width:' + pctTxt(m.w) + '"></i><i class="bd" style="width:' + pctTxt(m.d) + '"></i><i class="bl" style="width:' + pctTxt(m.l) + '"></i></span>'
           + '<span class="bkp">' + pctTxt(m.score) + '</span></div>').join('')
-        + '<div class="sub" style="margin-top:4px">Bar and % are results for you (green win, grey draw, red loss). \u2713 = in your repertoire.</div>')
+        + '<div class="sub" style="margin-top:4px">Bar and % are results for you (green win, grey draw, red loss). \u2713 = in your repertoire.</div>'
+        + (BK.src === 'masters' && p.games.length ? '<h5 style="margin:10px 0 2px">Master games from here</h5>' + p.games.map(g => '<div class="bkg"><a href="https://lichess.org/' + esc(g.id) + '" target="_blank" rel="noopener">'
+          + esc(g.white) + (g.wr ? ' (' + g.wr + ')' : '') + ' – ' + esc(g.black) + (g.br ? ' (' + g.br + ')' : '') + '</a> <span class="sub">' + g.res + (g.year ? ' · ' + g.year : '') + (g.san ? ' · played ' + esc(g.san) : '') + '</span></div>').join('') : ''))
     + '<div id="bkbuild"></div>';
   renderBuild();
 }

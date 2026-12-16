@@ -62,7 +62,7 @@ export async function fakeLichess(context, players) {
     if (!p) return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' });
     const [name, games] = p, max = +u.searchParams.get('max') || 1e9, since = +(u.searchParams.get('since') || 0);
     const body = games.filter(g => g.t >= since).sort((a, b) => b.t - a.t).slice(0, max).map(g => JSON.stringify({
-      id: g.id, variant: 'standard', moves: g.moves, createdAt: g.t, ...(g.winner ? { winner: g.winner } : {}),
+      id: g.id, variant: 'standard', moves: g.moves, createdAt: g.t, ...(g.winner ? { winner: g.winner } : {}), ...(g.extra || {}),
       players: g.white === false
         ? { white: { user: { name: 'opponent' } }, black: { user: { name } } }
         : { white: { user: { name } }, black: { user: { name: 'opponent' } } },

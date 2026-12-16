@@ -6,6 +6,8 @@ Data is stored on the device (localStorage). The app only goes online for the op
 (Firebase; each user can only read their own data).
 
 ## Features
+- Four sections next to the board: **Repertoire** (play through and explore), **Games** (review your
+  Lichess games), **Train** (practice) and **Plan** (what's due today; the coach comes here later).
 - Import White and Black repertoires (PGN with variations, comments, `[%cal]`/`[%csl]` arrows).
 - Auto-play lines, step through them, or explore from any position by making moves on the board.
 - Modes: full lines, from the branch point, and **Smart review** (spaced repetition per move).
@@ -16,6 +18,29 @@ Data is stored on the device (localStorage). The app only goes online for the op
   so another device opens there until you start doing something on it).
   Chapters are marked ⚪ White / ⚫ Black.
 - **Lichess game review**: finds where your games left your repertoire, plus a quiz on those positions.
+- **Mistakes in your games** (Games): blunders, mistakes and inaccuracies from Lichess's analysis, by
+  phase, with time trouble and missed wins; tap one to see it on the board with a better move.
+  Games Lichess hasn't analysed can be analysed with Stockfish on the device. **Where you lose points**
+  shows what your mistakes cost per game by phase, short on time, speed and opening. **Endgames in
+  your games**: the endgames you reached by type (rook, pawn, opposite-coloured bishops, ...), your
+  score and what mistakes cost in them, and which endgames each opening leads to.
+- **Middlegames** tab: where your lines end, grouped by pawn structure (IQP, Carlsbad, Maroczy bind,
+  French chain, ...) or by chapter; tap one to go there. Write **your plan** for a position there (it
+  shows with the moves, syncs, and Train asks you for it: "what's the plan?"). **Play it out** against
+  Stockfish at a strength you pick (1350–2800), with take-backs. The Book tab (Masters) lists master games
+  through a position.
+- **Endgame drills** (Train): win a won position or hold a drawn one against the Lichess tablebase's
+  perfect defence: essential endgames (mates, king and pawn, Lucena, Philidor) and small endgames
+  from your own games.
+- **Plan** (coach): your training time per weekday; a suggested split over repertoire, game mistakes,
+  middlegames and endgames from what's due and where you lose points (change any share, the rest
+  adjusts; reset to the suggestion); today's homework from it, with what you've done, your streak
+  and the week so far; goals ("know my Black repertoire by March") with the pace to get there; and
+  a weekly report: what you did, what improved, weak spots and next week's split.
+- **Puzzles from your games** (Train): the position before each of your mistakes and blunders; find a
+  better move. The engine's move counts, and so does another move Stockfish finds about as good.
+  Puzzles are reviewed on the same schedule as your repertoire moves. (Your games stay on the device
+  they were fetched on; your puzzle results sync.)
 - Installable and works offline (service worker).
 - **Opening book** (Book tab): what Lichess players at your rating and above (or masters) play in a
   position, with results; add moves to your repertoire from it, or all common opponent replies at once.
@@ -45,9 +70,19 @@ src/ui/               UI modules (page wiring), one per feature:
   tree.js, book.js      repertoire tree / tabs; opening book and Build from here
   stats.js, practice.js progress overview; practice mode
   sync.js, offline.js   sync between devices; offline and install
+  sections.js           the section bar: Repertoire · Games · Train · Plan
+  mistakes.js           Games: mistakes in your games
+  puzzles.js            Train: puzzles from your games
+  middlegames.js        Middlegames tab: where your lines end
+  notes.js              your notes and plans per position, and reviewing them in Train
+  playout.js            playing a position out against Stockfish
+  drills.js             Train: endgame drills against the tablebase
+  coach.js              Plan: time per weekday, the split, today's homework, streak, goals, report
+  timing.js             how long items take you (for sizing homework)
 src/pgn.js            PGN parsing -> chapters and lines
 src/position.js       position keys, line preparation, repertoire index, game analysis, tree graph
-src/smart.js          Smart review (spaced repetition) scheduling
+src/cards.js          cards: everything you train, one spaced-repetition schedule
+src/smart.js          Smart review: that schedule applied to repertoire lines
 src/review.js         Lichess API URL, NDJSON parsing, deviation summary
 src/quiz.js           mistake quiz state and texts
 src/effects.js        move sounds and speech
@@ -59,6 +94,13 @@ vendor/stockfish/     Stockfish 19 lite, single-threaded WebAssembly build (GPL-
 src/engine.js         Stockfish in a Web Worker over UCI; score / line formatting
 src/book.js           Lichess opening explorer: URLs, parsing, rating bands, common replies
 src/build.js          Build from here: cover replies by how often they come up
+src/analysis.js       game analysis: winning chances, mistakes by kind and phase
+src/puzzles.js        puzzles from your mistakes and how good an answer is
+src/structure.js      pawn structures and where your lines end
+src/notes.js          notes per position: merging between devices, plan cards
+src/endgames.js       endgame types by material, the endgames in your games, essential endgames
+src/tablebase.js      Lichess tablebase answers: results, judging a move, the best defence
+src/coach.js          the suggested split, your changes to it, homework, what you did today
 firestore.rules       security rules: each user can only read/write their own data
 vendor/chess.mjs      chess.js 1.4.0 (BSD-2), its ES-module build
 sw.js, manifest.webmanifest, icons/   offline / install support
@@ -108,11 +150,18 @@ Sync is off until `src/firebase-config.js` has your Firebase project's settings.
    "Browser key" to the website `https://bobvdijk.github.io/*`.
 
 What syncs: White/Black PGN, settings, import options, removed moves, linked Lichess accounts
-(newest change wins) and progress: seen lines and Smart review (merged, so training on two
-devices adds up). Downloaded Lichess games are not synced; each device fetches its own.
+(newest change wins), progress: seen lines, Smart review and where you left off (merged, so
+training on two devices adds up), and saved engine evaluations (merged; the deeper one wins). Downloaded Lichess games are not synced; each device fetches its own.
 On a device that already has data, signing in takes the account's repertoires and settings.
 
-Data model: `users/{uid}/data/{pgn-w|pgn-b|state|progress}` = `{t, by, json}`.
+Data model: `users/{uid}/data/{pgn-w|pgn-b|state|progress|evals|notes}` = `{t, by, json}`, each under
+Firestore's 1 MB per document. The rules also allow names for data that's coming (analysed games,
+more notes, plans: `games-…`, `notes-…`, `plan-…`, `cards-…`).
+
+**Set up sync before December 2026?** Publish [`firestore.rules`](firestore.rules) again (step 3)
+once: it now allows the `evals` and `notes` documents and the ones that are coming. Until then
+everything else keeps working; evaluations stay inside `progress`, your notes stay on the device
+they were written on, and the sync status says the rules need updating.
 
 ### Developing with the Firebase emulators
 ```bash

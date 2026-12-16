@@ -11,6 +11,8 @@ import './ui/stats.js';
 import './ui/offline.js';
 import './ui/practice.js';
 import './ui/sync.js';
+import './ui/sections.js';
+import './ui/mistakes.js';
 import { TX, impStatus, start } from './ui/repertoire.js';
 import { rvFetch } from './ui/games.js';
 

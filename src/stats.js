@@ -2,23 +2,13 @@
 // A move is "new" (never seen or practised), "due" (Smart review wants it now), "learning" (seen,
 // or just got wrong, but not yet reviewed twice in a row) or "known" (reviewed at least twice).
 import { posKeys, edgeKeys, isWhitePly, stripCheck, prepare } from './position.js';
-import { dueness } from './smart.js';
+import { status, summary } from './cards.js';
 
 /** Is ply i of line L a move of the repertoire's own side? */
 export const isMine = (L, i) => isWhitePly(L, i) === (L.side !== 'b');
 
-export function moveStatus(edges, key, now = Date.now()) {
-  const e = edges[key];
-  if (!e) return 'new';
-  if (dueness(edges, key, now) >= 1) return 'due';
-  return e[0] >= 2 ? 'known' : 'learning';
-}
-
-function count(keys, edges, now) {
-  const c = { known: 0, learning: 0, due: 0, new: 0, all: keys.size };
-  for (const k of keys) c[moveStatus(edges, k, now)]++;
-  return c;
-}
+export const moveStatus = status;
+const count = (keys, cards, now) => summary(cards, keys, now);
 
 /** Your own moves (each position + move once): totals and per chapter that has lines. */
 export function progressStats(lines, chapters, edges, now = Date.now()) {

@@ -91,6 +91,8 @@ test('security rules: users only reach their own data', async ({ request }) => {
   expect((await request.patch(doc('pgn-w'), { ...as(two.idToken), data: body() })).status()).toBe(403);
   expect((await request.get(doc('pgn-w'), as(null))).status()).toBe(403);
   expect((await request.patch(doc('other'), { ...as(one.idToken), data: body() })).status()).toBe(403);
+  for (const k of ['evals', 'games-2026-12', 'notes']) expect((await request.patch(doc(k), { ...as(one.idToken), data: body() })).status(), k).toBe(200);
+  expect((await request.patch(doc('games-' + 'x'.repeat(40)), { ...as(one.idToken), data: body() })).status()).toBe(403);
   expect((await request.patch(doc('state'), { ...as(one.idToken), data: body({ evil: { stringValue: 'x' } }) })).status()).toBe(403);
 });
 
@@ -114,5 +116,48 @@ test('another device opens where you left off', async ({ browser }) => {
   await expect(B.page.locator('#chap option:checked')).toHaveText(name);
   await expect(B.page.locator('#lname')).toHaveText(line);
   await expect(B.page.locator('#mv span.on')).toHaveText(mv);
+  expect(A.errors).toEqual([]); expect(B.errors).toEqual([]);
+});
+
+test('saved engine evaluations sync in their own document', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const email = 'e2eev' + Date.now() + '@example.com';
+  const A = await device(browser);
+  await A.page.fill('#syemail', email); await A.page.fill('#sypw', 'secret123'); await A.page.click('#syup');
+  await expect(status(A.page)).toContainText('Synced');
+  await A.page.click('#sample');
+  await A.page.click('#sf');
+  await A.page.click('#evgo');
+  await expect(A.page.locator('#evauto')).toBeVisible({ timeout: 30_000 });              // the evaluation is done (and saved)
+  await A.page.click('#load2'); await A.page.click('#synow'); await expect(status(A.page)).toContainText(/Synced \d/);
+  expect(await A.page.evaluate(() => localStorage.getItem('rp-evals-split'))).toBe('true');
+  await expect(status(A.page)).not.toContainText('Firestore rules');
+
+  const B = await device(browser);
+  await B.page.fill('#syemail', email); await B.page.fill('#sypw', 'secret123'); await B.page.press('#sypw', 'Enter');
+  await expect(B.page.locator('#player')).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => B.page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('rp-evals') || '{}')).length)).toBe(1);
+  await B.page.click('#exroot'); await B.page.click('#sf'); await B.page.click('#evgo');      // after 1.e4, as on A
+  await expect(B.page.locator('#note')).toContainText('saved');                       // no need to calculate again
+  expect(A.errors).toEqual([]); expect(B.errors).toEqual([]);
+});
+
+test('notes and plans sync', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const email = 'e2ent' + Date.now() + '@example.com';
+  const A = await device(browser);
+  await A.page.fill('#syemail', email); await A.page.fill('#sypw', 'secret123'); await A.page.click('#syup');
+  await expect(status(A.page)).toContainText('Synced');
+  await A.page.click('#sample');
+  await A.page.click('#sf');
+  await A.page.click('#tabg');
+  await A.page.fill('#ntx', 'Develop fast, castle short.'); await A.page.click('#ntsave');
+  await A.page.click('#load2'); await A.page.click('#synow'); await expect(status(A.page)).toContainText(/Synced \d/);
+
+  const B = await device(browser);
+  await B.page.fill('#syemail', email); await B.page.fill('#sypw', 'secret123'); await B.page.press('#sypw', 'Enter');
+  await expect(B.page.locator('#player')).toBeVisible({ timeout: 15_000 });
+  await B.page.click('#exroot'); await B.page.click('#sf');
+  await expect(B.page.locator('#cm')).toContainText('📝 Develop fast, castle short.');
   expect(A.errors).toEqual([]); expect(B.errors).toEqual([]);
 });

@@ -1,19 +1,21 @@
 // Practice: the app plays the opponent, you play your own moves.
-import { $, S, saveEdges } from './dom.js';
+import { $, S, saveCards } from './dom.js';
 import { A } from './state.js';
 import { base, drawArrows, drawMoves, fx, jumpTo, nextLine, setPlay, setPool, show } from './player.js';
 import { clearSel } from './board.js';
 import { edgeKeys, isWhitePly, moveLabel, posKeys } from '../position.js';
 import { recordMistake, recordReview } from '../smart.js';
 import { setTab } from './tree.js';
+import { secFromMode } from './sections.js';
+import { measure } from './timing.js';
 
 /* ---------- practice: the app plays the opponent, you play your own moves ---------- */
 export const PR = { wait: false, miss: 0, right: 0, wrong: 0, t: null };
-export function practicing() { return S.mode === 'practice' && !A.peek && !(A.QZ && A.QZ.on); }
+export function practicing() { return S.mode === 'practice' && !A.peek && !A.puzzle && !A.planCard && !A.play && !A.drill && !(A.QZ && A.QZ.on); }
 export const myPly = (L, i) => isWhitePly(L, i) === (L.side !== 'b');
 const prMsg = t => { $('#prm').textContent = t; };
 function prScore() { $('#prs').textContent = PR.right + ' right' + (PR.wrong ? ' · ' + PR.wrong + ' to work on' : ''); }
-function edgesChanged() { clearTimeout(A.et); A.et = setTimeout(saveEdges, 500); }
+function cardsChanged() { clearTimeout(A.et); A.et = setTimeout(saveCards, 500); }
 export function applyMode() {
   if (S.mode !== 'practice') A.peek = null;
   const on = S.mode === 'practice' && !A.peek;
@@ -28,6 +30,7 @@ export function applyMode() {
     const panel = $('#player > div:last-child'); // on phones: bring the practice card into view
     if (panel && panel.scrollHeight > panel.clientHeight + 1) panel.scrollTop = 0;
   } else { clearTimeout(PR.t); PR.wait = false; }
+  secFromMode();
 }
 // Next step in the current line: play the opponent's move, wait for yours, or finish the line.
 export function prStep() {
@@ -42,18 +45,18 @@ export function prStep() {
   }
   if (!myPly(A.cur, i)) { // the opponent's move
     prMsg('…');
-    PR.t = setTimeout(() => { A.mi = i; recordReview(A.edges, edgeKeys(A.cur)[A.mi]); edgesChanged(); show(true); prStep(); }, A.mi ? 600 : 900);
+    PR.t = setTimeout(() => { A.mi = i; recordReview(A.cards, edgeKeys(A.cur)[A.mi]); cardsChanged(); show(true); prStep(); }, A.mi ? 600 : 900);
     return;
   }
-  PR.wait = true; PR.miss = 0;
+  PR.wait = true; PR.miss = 0; PR.t0 = Date.now();
   $('#prshow').classList.remove('hide');
   prMsg('Your move' + (A.mi ? ' after ' + moveLabel(A.cur, A.mi, A.cur.mv[A.mi].san) : '') + '.');
 }
 function prRight(L, i) {
-  if (!PR.miss) { recordReview(A.edges, edgeKeys(L)[i]); edgesChanged(); PR.right++; prScore(); }
+  if (!PR.miss) { recordReview(A.cards, edgeKeys(L)[i]); cardsChanged(); PR.right++; prScore(); measure('move', Date.now() - PR.t0); }
 }
 function prWrong() {
-  if (!PR.miss) { recordMistake(A.edges, edgeKeys(A.cur)[A.mi + 1]); edgesChanged(); PR.wrong++; prScore(); }
+  if (!PR.miss) { recordMistake(A.cards, edgeKeys(A.cur)[A.mi + 1]); cardsChanged(); PR.wrong++; prScore(); }
   PR.miss++;
 }
 // The move you made (cands: the legal moves from the square you moved from to the square you chose).

@@ -6,6 +6,7 @@ import { base } from './player.js';
 import { buildGraph, posKeys, spanTree } from '../position.js';
 import { renderBook } from './book.js';
 import { renderStats } from './stats.js';
+import { renderMid } from './middlegames.js';
 
 /* ---------- repertoire tree ---------- */
  export const TC = new Set();
@@ -41,11 +42,12 @@ export function treeSync() {
 }
 export function setTab(t) {
   A.TAB = t; A.TT = t === 'tree';
-  $('#mv').classList.toggle('hide', t !== 'moves'); $('#tree').classList.toggle('hide', !A.TT); $('#stats').classList.toggle('hide', t !== 'progress'); $('#book').classList.toggle('hide', t !== 'book');
-  $('#tabm').classList.toggle('p', t === 'moves'); $('#tabt').classList.toggle('p', A.TT); $('#tabp').classList.toggle('p', t === 'progress'); $('#tabb').classList.toggle('p', t === 'book');
+  $('#mv').classList.toggle('hide', t !== 'moves'); $('#tree').classList.toggle('hide', !A.TT); $('#stats').classList.toggle('hide', t !== 'progress'); $('#book').classList.toggle('hide', t !== 'book'); $('#mid').classList.toggle('hide', t !== 'mid');
+  $('#tabm').classList.toggle('p', t === 'moves'); $('#tabt').classList.toggle('p', A.TT); $('#tabp').classList.toggle('p', t === 'progress'); $('#tabb').classList.toggle('p', t === 'book'); $('#tabg').classList.toggle('p', t === 'mid');
   $('#tcol').classList.toggle('hide', !A.TT); $('#texp').classList.toggle('hide', !A.TT);
   if (A.TT) { A.TSIG = ''; treeSync(); }
   if (t === 'progress') renderStats();
   if (t === 'book') renderBook();
+  if (t === 'mid') renderMid();
 }
-$('#tabm').onclick = () => setTab('moves'); $('#tabt').onclick = () => setTab('tree'); $('#tabp').onclick = () => setTab('progress'); $('#tabb').onclick = () => setTab('book');
+$('#tabm').onclick = () => setTab('moves'); $('#tabt').onclick = () => setTab('tree'); $('#tabp').onclick = () => setTab('progress'); $('#tabb').onclick = () => setTab('book'); $('#tabg').onclick = () => setTab('mid');

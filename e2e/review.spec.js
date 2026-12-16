@@ -13,7 +13,7 @@ async function link(page, user) {
 test('link an account, review, quiz, and only see games still to review', async ({ page, context }) => {
   const games = bobGames(), calls = await fakeLichess(context, { Bob: games });
   await loadSample(page);
-  await page.click('#rv summary');
+  await page.click('#secg');
   await expect(page.locator('#rvu')).toBeVisible();
   await expect(page.locator('#rvfilt')).toBeHidden();
   await link(page, 'Bob');
@@ -44,7 +44,7 @@ test('link an account, review, quiz, and only see games still to review', async 
 
   // looking at a row marks it reviewed; Mark all clears the rest
   await page.locator('#rvout .rvr[data-t="opp"]').first().click();
-  await page.click('#rv summary'); await page.click('#rv summary');
+  await page.click('#secr'); await page.click('#secg');
   await expect(heads(page)).toHaveText(['✓ You got to the end of a line (5)']);
   await page.click('#rvmark');
   await expect(page.locator('#rvout')).toContainText('Nothing to review — you’re all caught up.');
@@ -56,14 +56,15 @@ test('link an account, review, quiz, and only see games still to review', async 
   await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('rp-lichess')); v.checked = 0; localStorage.setItem('rp-lichess', JSON.stringify(v)); });
   calls.length = 0;
   await page.reload();
-  await expect(page.locator('#rv summary')).toContainText('· 1 to review');
+  await expect(page.locator('#rvnew')).toHaveText(' · 1 to review');
+  await expect(page.locator('#secgn')).toHaveText('1');                 // on the Games button too
   expect(calls[0]).toMatch(/max=100&since=1025$/);
 });
 
 test('several accounts: unknown and duplicate names, filter, remove', async ({ page, context }) => {
   await fakeLichess(context, { Bob: bobGames().slice(0, 4), BobAlt: [{ id: 'a1', t: 300, moves: 'd4 d5', white: true }] });
   await loadSample(page);
-  await page.click('#rv summary');
+  await page.click('#secg');
   await link(page, 'nosuchuser');
   await expect(page.locator('#rvst')).toHaveText('Lichess has no user called “nosuchuser”.');
   await expect(page.locator('#rvaccs .acc')).toHaveCount(0);
@@ -90,7 +91,7 @@ test('older saved review data still works', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('rp-lichess', JSON.stringify({ u: 'Bob', last: 1004, mark: 1002, viewed: true, view: 'new', checked: Date.now(),
     games: [{ id: 'g0', c: 'w', m: 'e4 e5 Nf3 Nc6 Bb5 a6', t: 1000, res: 'd' }, { id: 'g4', c: 'w', m: 'e4 e5 Nf3 Nc6 Bb5 a6', t: 1004, res: 'd' }] })));
   await page.reload();
-  await page.click('#rv summary');
+  await page.click('#secg');
   await expect(page.locator('#rvaccs .acc')).toHaveText([/Bob/]);
   await expect(page.locator('#rvout .sub').first()).toContainText('1 game to review');
 });
@@ -101,7 +102,7 @@ test.describe('small phone', () => {
   test('the quiz is on screen when started from the review list', async ({ page, context }) => {
     await fakeLichess(context, { Bob: bobGames() });
     await loadSample(page);
-    await page.click('#rv summary');
+    await page.click('#secg');
     await link(page, 'Bob');
     await expect(page.locator('#qzgo')).toBeVisible();
     await page.locator('#rvout .rvr').last().scrollIntoViewIfNeeded();

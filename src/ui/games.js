@@ -1,5 +1,5 @@
 // Lichess game review (one or more accounts) and the mistake quiz.
-import { $, esc, load, saveEdges, store } from './dom.js';
+import { $, esc, load, saveCards, store } from './dom.js';
 import { A } from './state.js';
 import { FIRST_FETCH, addAccount, capReviewed, fetchMax, gameKey, lichessGamesUrl, mergeGames, migrateReview, parseLichessGames, removeAccount, shouldAutoCheck, summarize, toReview } from '../review.js';
 import * as Q from '../quiz.js';
@@ -9,6 +9,7 @@ import { recordGameMistake } from '../smart.js';
 import { renderStats } from './stats.js';
 import { repFor } from './repertoire.js';
 import { repertoireMoveKeys } from '../stats.js';
+import { renderMistakes } from './mistakes.js';
 
 /* ---------- Lichess game review (one or more accounts) ---------- */
 // accs: [{u, last}] (last = newest game time fetched for that account); games are tagged with
@@ -48,11 +49,11 @@ export function rvRender() {
   for (const o of ps.rows.dev) {
     const fresh = o.ids.filter(k => !FED.has(k));
     if (!fresh.length) continue;
-    for (const k of repertoireMoveKeys(A.lines.filter(l => l.side === o.c), o.r.key, o.r.exp)) { recordGameMistake(A.edges, k); fed++; }
+    for (const k of repertoireMoveKeys(A.lines.filter(l => l.side === o.c), o.r.key, o.r.exp)) { recordGameMistake(A.cards, k); fed++; }
     fresh.forEach(k => FED.add(k));
   }
   if (fed) {
-    saveEdges(); rvSave(); if (A.TAB === 'progress') renderStats();
+    saveCards(); rvSave(); if (A.TAB === 'progress') renderStats();
     const st = $('#rvst'); // added to the status line, after e.g. "Linked Bob · 20 games fetched."
     st.textContent = (st.textContent ? st.textContent + ' ' : '') + fed + (fed > 1 ? ' moves' : ' move') + ' from your games added to practice.';
   }
@@ -104,7 +105,7 @@ export async function rvFetch(auto, only) {
       : (added ? added + ' new game' + (added > 1 ? 's' : '') + (accs.length > 1 ? ' (' + per.join(', ') + ')' : '') : 'No new games') + ' · checked ' + time;
     if (errs.length) msg += ' ' + errs.map(e => (accs.length > 1 ? e.u + ': ' : '') + e.msg).join('; ') + '.' + (navigator.onLine === false ? ' (you are offline)' : '');
     st.textContent = msg;
-    rvRender();
+    rvRender(); renderMistakes();
     return errs;
   } finally { RV.busy = false; }
 }

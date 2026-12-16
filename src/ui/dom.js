@@ -15,9 +15,9 @@ export const seen = new Set(load('rp-seen', []));
 export const saveSeen = () => { store('rp-seen', [...seen]); A.syncDirty('progress'); };
 export const seenPos = new Set(load('rp-pos', []));
 export const savePos = () => { store('rp-pos', [...seenPos]); A.syncDirty('progress'); };
-A.edges = load('rp-edges', {}); A.resetAt = load('rp-reset-at', 0);
-export const saveEdges = () => { store('rp-edges', A.edges); A.syncDirty('progress'); };
-addEventListener('pagehide', saveEdges);
+A.cards = load('rp-edges', {}); // the name from before cards had kinds A.resetAt = load('rp-reset-at', 0);
+export const saveCards = () => { store('rp-edges', A.cards); A.syncDirty('progress'); };
+addEventListener('pagehide', saveCards);
 
 // A short note under the board controls (until the position changes).
 export function note(html) {

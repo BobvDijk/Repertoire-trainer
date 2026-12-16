@@ -175,9 +175,79 @@ a.btn:hover{border-color:var(--ac)}
 .bkbar{flex:1;display:flex;height:10px;border-radius:3px;overflow:hidden;background:var(--bd)}
 .bkbar i{display:block;height:100%}.bkbar .bw{background:#4a9d5b}.bkbar .bd{background:#b8b5ac}.bkbar .bl{background:#c95a4a}
 .bkp{min-width:38px;text-align:right;font-size:13px}
-body.practice #book,body.quizq #book,body.glance #book{display:none}
+body.practice #book,body.quizq #book,body.glance #book,body.practice #mid,body.quizq #mid,body.glance #mid{display:none}
 @media(max-width:760px){#player>div:last-child>#book{order:4}}
 /* build from here: to-do list */
 #bkbuild h4{margin:14px 0 4px}
 .bkt{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--bd)}
 .bkt>span:first-child{flex:1;min-width:0}
+/* sections: Repertoire · Games · Train · Plan (only with the player on screen) */
+#secs{gap:6px;margin:0 0 10px;flex-wrap:nowrap}
+#secs button{flex:1 1 0;min-width:0;padding:7px 6px;border-radius:999px}
+#secs button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+#secs .badge:not(:empty){display:inline-block;margin-left:5px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--hl);color:var(--tx);font-size:12px;line-height:18px}
+body:has(#player.hide) #secs,body.glance #secs,body.quizon #secs{display:none}
+@media(max-width:760px){h1{order:0}#empty,#player{order:1}#secs{order:2;flex:none;margin:6px 0 0}}
+/* what each section shows next to the board */
+body:not([data-sec="games"]) #rv{display:none}
+body:not([data-sec="train"]) #train,body:not([data-sec="plan"]) #plan{display:none}
+body[data-sec="games"] :is(#ex,#cm,#tabs,#mv,#tree,#stats,#book,#mid,#set),
+body[data-sec="plan"] :is(#ex,#cm,#tabs,#mv,#tree,#stats,#book,#mid,#set){display:none}
+body[data-sec="train"] #set{display:none}
+#player>div:last-child>#train,#player>div:last-child>#plan{order:0}
+.secr{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--bd)}
+.secr>div{flex:1;min-width:0}
+#train h4,#plan h4{margin:0 0 6px}
+@media(max-width:760px){body[data-sec="games"] #player>div:last-child>#rv{order:2}}
+@media(max-width:760px){#secs{gap:4px}#secs button{font-size:14px;padding:6px 2px;letter-spacing:-.1px}#secs .badge:not(:empty){margin-left:3px;padding:0 4px;font-size:11px}}
+/* Games: mistakes in your games */
+body:not([data-sec="games"]) #gm,body.quizon #gm{display:none}
+@media(max-width:760px){body[data-sec="games"] #player>div:last-child>#gm{order:3}}
+#gm h4{margin:0 0 4px}
+.gmg{padding:6px 0;border-top:1px solid var(--bd)}
+.gmr{padding:5px 6px;margin:2px 0;border-radius:6px;cursor:pointer;border-left:3px solid transparent}
+.gmr:hover{background:var(--hl)}
+.gmr.k-blunder{border-left-color:#c95a4a}.gmr.k-mistake{border-left-color:#e0a030}.gmr.k-inaccuracy{border-left-color:#5b8fd9}
+.gmgraph{display:block;width:100%;height:44px;margin:4px 0;cursor:pointer;background:var(--hl);border-radius:4px}
+.gmgraph line{stroke:var(--bd);stroke-width:1;vector-effect:non-scaling-stroke}
+.gmgraph polyline{fill:none;stroke:var(--tx);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.gmgraph line.dot{stroke-width:7;stroke-linecap:round}.gmgraph .k-blunder{stroke:#c95a4a}.gmgraph .k-mistake{stroke:#e0a030}.gmgraph .k-inaccuracy{stroke:#5b8fd9}
+/* Train: a puzzle from your games is on the board */
+body.puzzle #pr,body.puzzle #pl,body.puzzle #nl,body.puzzle #fl,body.puzzle #train>h4,body.puzzle #train>.sub{display:none}
+#pz.on{margin-top:0}
+#pz .row a{font-size:14px}
+/* Games: where you lose points */
+.lp{margin:8px 0;padding:6px 0;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd)}
+.lp summary{cursor:pointer}
+.lp h5{margin:10px 0 2px;font-size:13px}
+.lprow{position:relative;display:flex;justify-content:space-between;gap:8px;padding:3px 6px;font-size:14px}
+.lprow>i{position:absolute;left:0;top:2px;bottom:2px;background:#e0a030;opacity:.22;border-radius:3px;z-index:0}
+.lprow>span,.lprow>b{position:relative;z-index:1}
+/* Middlegames tab: where your lines end */
+.midg{border-top:1px solid var(--bd);padding:6px 0}
+.midg summary{cursor:pointer}
+.midr{padding:5px 6px;cursor:pointer;border-radius:6px}
+.midr:hover,.midr.on{background:var(--hl)}
+.midp{font-size:13px}
+#tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+#tabs>button{flex:none}
+/* notes and plans */
+#ntbox textarea{width:100%;box-sizing:border-box;margin:6px 0;font:inherit;resize:vertical}
+.midn{font-size:13px;color:var(--mut);margin-top:2px}
+.pnx{padding:8px 10px;margin:6px 0;border-left:3px solid var(--ac);background:var(--hl);border-radius:4px;white-space:normal}
+.egt{padding:3px 0}
+.egt summary{cursor:pointer}
+.egg{cursor:pointer;font-size:14px}
+/* Plan: homework and the time split */
+.hwbar{display:inline-block;vertical-align:middle;width:70px;height:6px;margin:0 6px;background:var(--bd);border-radius:3px;overflow:hidden}
+.hwbar.wide{display:block;width:100%;margin:4px 0}
+.hwbar i{display:block;height:100%;background:var(--ac)}
+.mixr{padding:6px 0;border-top:1px solid var(--bd)}
+.mixp{width:58px;padding:3px 6px;font:inherit;text-align:right}
+#plan .ttrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:420px}
+#plan .ttrow label{display:flex;flex-direction:column;align-items:center;font-size:12px;gap:2px;width:auto;margin:0}
+#plan .ttd{width:100%;box-sizing:border-box;padding:4px 2px;font:inherit;text-align:center;min-height:0}
+.goald{padding:3px 6px;font:inherit;min-height:0}
+ul.wk{margin:6px 0 0;padding-left:18px}
+ul.wk li{margin:3px 0}

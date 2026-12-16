@@ -30,7 +30,7 @@ test('practise a chapter from the overview; mistakes show up as weakest moves', 
   await tapMove(page, 'f1', 'c4');
   await expect(page.locator('#prm')).toContainText('Line complete');
 
-  await page.selectOption('#mode', 'full');
+  await page.click('#secr');
   await open(page);
   // all three just practised, one of them wrong at first: none counts as known yet
   await expect(stats(page)).toContainText('Your moves: 0 known · 3 learning · 0 due · 2 new (of 5)');
@@ -48,14 +48,15 @@ test('practise a chapter from the overview; mistakes show up as weakest moves', 
 test('a move you got wrong in a Lichess game is due in practice and listed as weak', async ({ page, context }) => {
   await fakeLichess(context, { Bob: [{ id: 'g1', t: 1000, moves: 'e4 e5 Nf3 Nc6 Bb5 a6' }] });
   await loadPgn(page, PGN);
-  await page.click('#rv summary');
+  await page.click('#secg');
   await page.fill('#rvu', 'Bob'); await page.click('#rvadd');
   await expect(page.locator('#rvst')).toHaveText('Linked Bob · 1 game fetched. 1 move from your games added to practice.');
+  await page.click('#secr');
   await open(page);
   await expect(stats(page)).toContainText('Your moves: 0 known · 0 learning · 1 due · 4 new (of 5)');
   await expect(stats(page).locator('.srow', { hasText: 'wrong' })).toHaveText([/3\.Bc4 · wrong 1×.*after 1\.e4 e5 2\.Nf3 Nc6/]);
   // added once: opening the review again doesn't add it again
-  await page.click('#rv summary'); await page.click('#rv summary');
+  await page.click('#secg'); await page.click('#secr');
   await page.click('#tabm'); await open(page);
   await expect(stats(page).locator('.srow', { hasText: 'wrong' })).toHaveText([/wrong 1×/]);
   await stats(page).locator('button[data-wk="0"]').click();

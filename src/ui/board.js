@@ -1,5 +1,5 @@
 // Moving pieces on the board (tap or drag) and the settings controls.
-import { $, S, note, save, saveEdges, savePos, saveSeen, seen, seenPos, store } from './dom.js';
+import { $, S, note, save, saveCards, savePos, saveSeen, seen, seenPos, store } from './dom.js';
 import { A } from './state.js';
 import { Chess } from '../../vendor/chess.mjs';
 import { PR, applyMode, prMove, practicing } from './practice.js';
@@ -7,14 +7,18 @@ import * as Q from '../quiz.js';
 import { base, jumpTo, loadLine, mkOrder, nextLine, prevLine, setPlay, setPool, show, step, tick } from './player.js';
 import { posKey, posKeys } from '../position.js';
 import { qzDone } from './games.js';
+import { puzzleMove } from './puzzles.js';
+import { playFen, playMove } from './playout.js';
+import { drillMove } from './drills.js';
 import { unlockAudio } from '../effects.js';
 
 /* ---------- moving pieces: tap a piece then a square, or drag it ---------- */
 export function clearSel() { A.sel = null; $('#board').querySelectorAll('.sel,.tgt,.cap,.over').forEach(x => x.classList.remove('sel', 'tgt', 'cap', 'over')); }
+const boardFen = () => A.puzzle ? A.puzzle.p.m.fen : A.drill ? A.drill.g.fen() : A.play ? playFen() : A.cur.pos[A.mi]; // a puzzle (Train) or the line
 // Select a piece and show where it can go. Returns false if it has no legal moves.
 function selectSq(s) {
   clearSel();
-  const b = $('#board'), mv = new Chess(A.cur.pos[A.mi]).moves({ square: s, verbose: true });
+  const b = $('#board'), mv = new Chess(boardFen()).moves({ square: s, verbose: true });
   if (!mv.length) return false;
   A.sel = s; b.querySelector('[data-s="' + s + '"]').classList.add('sel');
   mv.forEach(m => { const t = b.querySelector('[data-s="' + m.to + '"]'); if (t) { t.classList.add('tgt'); if (m.flags.includes('c') || m.flags.includes('e')) t.classList.add('cap'); } });
@@ -22,8 +26,11 @@ function selectSq(s) {
 }
 // Try the move from -> to. Returns false if it isn't a legal move.
 function tryMove(from, to) {
-  const fen = A.cur.pos[A.mi], cands = new Chess(fen).moves({ square: from, verbose: true }).filter(m => m.to === to);
+  const fen = boardFen(), cands = new Chess(fen).moves({ square: from, verbose: true }).filter(m => m.to === to);
   if (!cands.length) return false;
+  if (A.puzzle) { puzzleMove(cands); return true; }
+  if (A.play) return playMove(cands);
+  if (A.drill) { drillMove(cands); return true; }
   if (practicing()) return PR.wait ? prMove(cands) : (clearSel(), true); // ignore moves while the app plays
   if (A.QZ && A.QZ.on && !A.QZ.done) {
     if (!Q.isRepertoireMove(A.QZ.o, cands.map(m => m.san))) { Q.miss(A.QZ); clearSel(); $('#qzm').textContent = '✗ ' + cands[0].san + ' isn’t your repertoire move here — try again, or show the answer.'; return true; }
@@ -51,7 +58,8 @@ export function endDrag() {
   A.drag = null;
 }
 function onDown(e) {
-  if (e.button > 0 || !A.cur) return;
+  if (e.button > 0 || (!A.cur && !A.puzzle && !A.drill) || A.planCard) return;
+  if (A.preview && !A.puzzle && !A.play && !A.drill) { show(); return; } // the board was showing a game position: back to the line
   const sq = e.target.closest('.sq'); if (!sq) return;
   const s = sq.dataset.s;
   e.preventDefault();
@@ -122,10 +130,12 @@ function bind(id, key, fmt) {
   uiSync.push(() => { el.value = S[key]; u(); });
 }
 bind('spd', 'spd', v => (Math.round(v * 100) / 100) + 's'); bind('pau', 'pau', v => (Math.round(v * 10) / 10) + 's');
-$('#mode').value = S.mode; uiSync.push(() => { $('#mode').value = S.mode; applyMode(); }); $('#mode').onchange = e => { S.mode = e.target.value; save(); applyMode(); if (A.pool.length) { mkOrder(); A.oi = 0; loadLine(); } };
+$('#mode').value = S.mode; uiSync.push(() => { $('#mode').value = S.mode; applyMode(); }); $('#mode').onchange = e => setMode(e.target.value);
+/** Change the play mode and start the queue over in it. */
+export function setMode(v) { if (v === 'practice' && S.mode !== 'practice') S.back = S.mode; S.mode = v; $('#mode').value = v; save(); applyMode(); if (A.pool.length) { mkOrder(); A.oi = 0; loadLine(); } }
 $('#rst').onclick = e => {
   const b = e.target;
-  if (b.dataset.arm) { A.resetAt = Date.now(); store('rp-reset-at', A.resetAt); seen.clear(); saveSeen(); seenPos.clear(); savePos(); A.edges = {}; saveEdges(); delete b.dataset.arm; b.textContent = 'Reset progress'; clearTimeout(A.rt); if (A.pool.length) { mkOrder(); A.oi = 0; loadLine(); } }
+  if (b.dataset.arm) { A.resetAt = Date.now(); store('rp-reset-at', A.resetAt); seen.clear(); saveSeen(); seenPos.clear(); savePos(); A.cards = {}; saveCards(); delete b.dataset.arm; b.textContent = 'Reset progress'; clearTimeout(A.rt); if (A.pool.length) { mkOrder(); A.oi = 0; loadLine(); } }
   else { b.dataset.arm = 1; b.textContent = 'Tap again to confirm'; A.rt = setTimeout(() => { delete b.dataset.arm; b.textContent = 'Reset progress'; }, 3000); }
 };
 for (const k of ['shuf', 'loop', 'stay', 'skip', 'snd', 'say', 'eng']) {
@@ -133,7 +143,7 @@ for (const k of ['shuf', 'loop', 'stay', 'skip', 'snd', 'say', 'eng']) {
   el.onchange = () => { S[k] = el.checked; save(); if (k === 'snd' || k === 'say') unlockAudio(); if ((k === 'shuf' || k === 'skip') && A.pool.length) { mkOrder(); A.oi = 0; loadLine(); } if (k === 'stay' && A.playing) { setPlay(false); setPlay(true); } };
 }
 document.addEventListener('keydown', e => {
-  if (!A.cur || $('#player').classList.contains('hide') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (!A.cur || A.puzzle || A.planCard || A.play || A.drill || $('#player').classList.contains('hide') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); if (!practicing()) setPlay(!A.playing); }
   else if (practicing() && /Arrow(Left|Right)/.test(e.key)) return;
   else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);

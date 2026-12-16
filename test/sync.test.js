@@ -127,7 +127,7 @@ test('documents larger than Firestore allows are not uploaded', async () => {
   s.stop();
 });
 
-test('keys', () => assert.deepEqual(SYNC_KEYS, ['pgn-w', 'pgn-b', 'state', 'progress']));
+test('keys', () => assert.deepEqual(SYNC_KEYS, ['pgn-w', 'pgn-b', 'state', 'progress', 'evals', 'notes']));
 
 test('saved evaluations: the deeper one wins, and a progress reset keeps them', () => {
   const e1 = { k: 'cp', v: 20, d: 14, pv: ['e2e4'] }, e2 = { k: 'cp', v: 35, d: 20, pv: ['d2d4'] };
@@ -145,4 +145,27 @@ test('mergeProgress keeps the most recent place you were, also across a reset', 
   assert.deepEqual(mergeProgress(a, {}).at, a.at);
   assert.equal('at' in mergeProgress({}, {}), false);
   assert.equal(sameProgress(a, b), false);
+});
+
+test('evaluations: their own merged document; the deeper evaluation wins', () => {
+  const a = { k1: { k: 'cp', v: 10, d: 12 } }, b = { k1: { k: 'cp', v: 30, d: 18 }, k2: { k: 'cp', v: 0, d: 10 } };
+  const r = decide('evals', { v: a, t: 1 }, { v: b, t: 1 });
+  assert.deepEqual(r.apply, { k1: b.k1, k2: b.k2 });
+  assert.equal(r.push, undefined, 'the server already has everything');
+  assert.deepEqual(decide('evals', { v: b, t: 1 }, { v: a, t: 1 }).push, { k1: b.k1, k2: b.k2 });
+  assert.ok(SYNC_KEYS.includes('evals'));
+});
+
+test('a document the server refuses (older rules) can be skipped without failing the sync', async () => {
+  const server = fakeServer(), base = server.backend(), seenFail = [], seenUp = [];
+  const backend = { ...base, push: async (k, d) => { if (k === 'evals') { const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; throw e; } return base.push(k, d); } };
+  const store = { 'pgn-w': '1. e4 *', 'pgn-b': '', state: {}, progress: { seen: ['l1'] }, evals: { k: { k: 'cp', v: 1, d: 5 } } }, times = { 'pgn-w': 5 };
+  const s = createSync({ backend, device: 'A', read: k => store[k], write: (k, v) => { store[k] = v; },
+    meta: { get: k => times[k], set: (k, t) => { times[k] = t; } }, delays: { default: 0 },
+    uploaded: k => seenUp.push(k), failed: (k, e) => { seenFail.push(k); return e.code === 'permission-denied'; } });
+  await s.syncAll();
+  assert.deepEqual(seenFail, ['evals']);
+  assert.ok(seenUp.includes('pgn-w') && seenUp.includes('progress') && !seenUp.includes('evals'));
+  assert.equal(server.docs.evals, undefined);
+  s.stop();
 });
