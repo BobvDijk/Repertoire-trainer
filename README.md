@@ -21,7 +21,9 @@ Data is stored on the device (localStorage). The app only goes online for the op
 - **Mistakes in your games** (Games): blunders, mistakes and inaccuracies from Lichess's analysis, by
   phase, with time trouble and missed wins; tap one to see it on the board with a better move.
   Games Lichess hasn't analysed can be analysed with Stockfish on the device. **Where you lose points**
-  shows what your mistakes cost per game by phase, short on time, speed and opening.
+  shows what your mistakes cost per game by phase, short on time, speed and opening. **Endgames in
+  your games**: the endgames you reached by type (rook, pawn, opposite-coloured bishops, ...), your
+  score and what mistakes cost in them, and which endgames each opening leads to.
 - **Middlegames** tab: where your lines end, grouped by pawn structure (IQP, Carlsbad, Maroczy bind,
   French chain, ...) or by chapter; tap one to go there. Write **your plan** for a position there (it
   shows with the moves, syncs, and Train asks you for it: "what's the plan?"). **Play it out** against
@@ -85,6 +87,7 @@ src/analysis.js       game analysis: winning chances, mistakes by kind and phase
 src/puzzles.js        puzzles from your mistakes and how good an answer is
 src/structure.js      pawn structures and where your lines end
 src/notes.js          notes per position: merging between devices, plan cards
+src/endgames.js       endgame types by material, and the endgames in your games
 firestore.rules       security rules: each user can only read/write their own data
 vendor/chess.mjs      chess.js 1.4.0 (BSD-2), its ES-module build
 sw.js, manifest.webmanifest, icons/   offline / install support

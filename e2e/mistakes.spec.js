@@ -51,6 +51,23 @@ test('Games: mistakes from Lichess analysis, shown on the board', async ({ page,
   await expect(gm).toBeHidden();
 });
 
+test('Games: endgames your games reached, by type and opening; tap one to see where it started', async ({ page, context }) => {
+  const trade = 'e4 d5 exd5 Qxd5 Nc3 Qe5+ Qe2 Qxe2+ Bxe2 Nf6 d4 Bf5 Bf3 Nc6 Bxc6+ bxc6 Bf4 e6 O-O-O Bd6 Bxd6 cxd6 Nf3 O-O Nh4 Bg4 f3 Bh5 g4 Bg6 Nxg6 hxg6';
+  await fakeLichess(context, { Bob: [{ id: 'eg1', t: 3000, moves: trade, winner: 'white', extra: { opening: { name: 'Scandinavian Defense: Mieses-Kotroc Variation' } } }, { id: 'eg2', t: 2000, moves: 'e4 e5' }] });
+  await loadSample(page);
+  await page.click('#secg');
+  await page.fill('#rvu', 'Bob'); await page.click('#rvadd');
+  await page.click('#gmeg summary');
+  const eg = page.locator('#gmeg');
+  await expect(eg).toContainText('1 of your last 2 games reached an endgame');
+  await expect(eg.locator('.egt summary')).toContainText('1 game · score 100%');
+  await expect(eg).toContainText('Scandinavian Defense');
+  await eg.locator('.egt summary').click();
+  await eg.locator('.egg').click();
+  await expect(page.locator('#note')).toContainText('(◀ ▶ to step)');
+  await expect(page.locator('#note a')).toHaveAttribute('href', /lichess\.org\/eg1\/white#\d+/);
+});
+
 test('games analysed on Lichess later are updated on request', async ({ page, context }) => {
   await fakeLichess(context, { Bob: [{ ...analysed, extra: { ...analysed.extra, analysis: undefined } }] });
   const posted = [];

@@ -43,10 +43,10 @@ Each milestone ships as one or more pull requests.
       that need converting to ONNX and hosting (~1–2 MB per rating); decide where they're hosted.
 
 ## M4 · Endgames
-- [ ] Endgames reached in your games, by type, linked to the game.
+- [x] Endgames reached in your games, by type, linked to the game.
 - [ ] A built-in set of essential endgames (Lucena, Philidor, opposition, ...).
 - [ ] Drills against the Lichess tablebase (up to 7 pieces): "win this" / "hold the draw".
-- [ ] Which endgames each of your openings tends to lead to (from your games).
+- [x] Which endgames each of your openings tends to lead to (from your games).
 
 ## M5 · Coach
 - [ ] **Training time per weekday** (e.g. Mon 20 min, Tue 0, … Sun 60).

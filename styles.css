@@ -236,3 +236,6 @@ body.puzzle #pr,body.puzzle #pl,body.puzzle #nl,body.puzzle #fl,body.puzzle #tra
 #ntbox textarea{width:100%;box-sizing:border-box;margin:6px 0;font:inherit;resize:vertical}
 .midn{font-size:13px;color:var(--mut);margin-top:2px}
 .pnx{padding:8px 10px;margin:6px 0;border-left:3px solid var(--ac);background:var(--hl);border-radius:4px;white-space:normal}
+.egt{padding:3px 0}
+.egt summary{cursor:pointer}
+.egg{cursor:pointer;font-size:14px}

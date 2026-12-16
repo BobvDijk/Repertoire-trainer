@@ -4,6 +4,7 @@ import { $, S, save, esc, note } from './dom.js';
 import { A } from './state.js';
 import { RV, rvStore } from './games.js';
 import { drawBoard, drawArrows, show } from './player.js';
+import { endgameStats } from '../endgames.js';
 import { gameMistakes, mistakeSummary, lossBreakdown, mateOf, isMate, toWhite, gamePositions, winChance, cpOf } from '../analysis.js';
 import { analyse, gameOverText } from '../engine.js';
 import { parseLichessGames, gameKey } from '../review.js';
@@ -48,8 +49,8 @@ export function renderMistakes() {
   else if (todo) h += '<div class="sub" style="margin:6px 0">' + n(todo, 'game') + ' without analysis. <button id="gman" class="p" ' + small + '>Analyse on this device</button>'
     + ' <span>(Stockfish, about ' + Math.round(AN_MS * 80 / 1000) + ' s a game; or request a computer analysis on Lichess and tap Update)</span></div>';
   if (mineN) h += '<div class="sub">' + n(mineN, 'game') + ' analysed on this device.</div>';
-  if (!withEv.length) { el.innerHTML = h; return; }
-  h += lossHtml(withEv);
+  if (!withEv.length) { el.innerHTML = h + endHtml(); return; }
+  h += lossHtml(withEv) + endHtml();
   h += '<div class="row" style="margin:6px 0">' + sel('gmk', min, [['blunder', 'Blunders'], ['mistake', 'Mistakes and blunders'], ['inaccuracy', 'Also inaccuracies']])
     + sel('gmp', ph, [['', 'Every phase'], ['opening', 'Opening'], ['middlegame', 'Middlegame'], ['endgame', 'Endgame']]) + '</div>';
   h += shown.map(({ g, ms }, gi) => '<div class="gmg"><div class="sub">' + dateText(g.t) + ' · ' + (g.c === 'w' ? 'White' : 'Black') + ' · ' + ({ w: 'won', d: 'draw', l: 'lost' })[g.res]
@@ -75,6 +76,31 @@ function lossHtml(games) {
     + '<h5>By phase</h5>' + r.phase.map(x => row(x, x.key[0].toUpperCase() + x.key.slice(1))).join('') + row(r.time, '⏱ Short on time')
     + (r.speed.length > 1 ? '<h5>By speed</h5>' + r.speed.map(x => row(x, x.key[0].toUpperCase() + x.key.slice(1))).join('') : '')
     + '<h5>By opening</h5>' + r.opening.slice(0, 8).map(x => row(x)).join('') + '</details>';
+}
+
+// Endgames your games reached (the newest EG_GAMES), by type: how you scored and what mistakes cost;
+// tap a game to see where the endgame started. Worked out when opened.
+const EG_GAMES = 300;
+const egtOpen = new Set();
+let egOpen = false, egMemo = { k: '', s: null }, egShown = [];
+function endStats() {
+  const gs = RV.games.filter(g => !RV.af || g.a === RV.af).slice(0, EG_GAMES), k = gs.length + ':' + (gs[0] ? gs[0].id : '') + ':' + gs.reduce((n, g) => n + (g.ev ? 1 : 0), 0);
+  if (egMemo.k !== k) egMemo = { k, s: endgameStats(gs), n: gs.length };
+  return egMemo;
+}
+function endHtml() {
+  let h = '<details id="gmeg" class="lp"' + (egOpen ? ' open' : '') + '><summary><b>Endgames in your games</b></summary>';
+  if (!egOpen) return h + '</details>';
+  const { s, n: N } = endStats(), all = s.types.reduce((a, t) => a + t.games.length, 0);
+  egShown = s.types;
+  h += '<div class="sub">' + all + ' of your last ' + n(N, 'game') + ' reached an endgame. Score is your points per game; lost is what your mistakes in the endgame cost per analysed game.</div>'
+    + s.types.map((t, ti) => '<details class="egt" data-t="' + esc(t.type) + '"' + (egtOpen.has(t.type) ? ' open' : '') + '><summary><b>' + esc(t.type) + '</b> <span class="sub">' + n(t.games.length, 'game') + ' · score ' + Math.round(100 * t.score) + '%'
+      + (t.lost !== null ? ' · lost ' + pts(t.lost) + ' a game' : '') + '</span></summary>'
+      + t.games.slice(0, 20).map((x, gi) => '<div class="gmr egg" data-t="' + ti + '" data-i="' + gi + '">' + dateText(x.g.t) + ' · ' + (x.g.c === 'w' ? 'White' : 'Black') + ' · ' + ({ w: 'won', d: 'draw', l: 'lost' })[x.g.res]
+        + (x.g.op ? ' · <span class="sub">' + esc(x.g.op) + '</span>' : '') + '</div>').join('') + '</details>').join('')
+    + (s.byOpening.length ? '<h5>By opening</h5>' + s.byOpening.slice(0, 8).map(o => '<div class="lprow"><span>' + esc(o.opening) + ' <span class="sub">' + n(o.games, 'endgame') + '</span></span><span class="sub">'
+      + o.types.slice(0, 3).map(([t, c]) => esc(t) + ' ' + c).join(' · ') + '</span></div>').join('') : '');
+  return h + '</details>';
 }
 
 // The evaluation over the game from your side (up = better for you); dots mark your mistakes.
@@ -167,9 +193,15 @@ $('#gm').onclick = e => {
   if (e.target.closest('#gmstop')) { stopAnalysis(); return; }
   const gr = e.target.closest('.gmgraph');
   if (gr) { const x = shown[+gr.dataset.g], b = gr.getBoundingClientRect(), N = x.g.ev.length + 1; gameAt(x.g, Math.round((e.clientX - b.left) / b.width * N)); return; }
+  const eg = e.target.closest('.egg');
+  if (eg) { const x = egShown[+eg.dataset.t].games[+eg.dataset.i]; gameAt(x.g, x.ply); return; }
   const r = e.target.closest('.gmr'); if (!r) return;
   const x = shown[+r.dataset.g]; if (x) gameAt(x.g, x.ms[+r.dataset.m].ply);
 };
-$('#gm').addEventListener('toggle', e => { if (e.target.id === 'gmlp') lpOpen = e.target.open; }, true);
+$('#gm').addEventListener('toggle', e => {
+  if (e.target.id === 'gmlp') lpOpen = e.target.open;
+  if (e.target.classList && e.target.classList.contains('egt')) e.target.open ? egtOpen.add(e.target.dataset.t) : egtOpen.delete(e.target.dataset.t);
+  if (e.target.id === 'gmeg' && e.target.open !== egOpen) { egOpen = e.target.open; if (egOpen) renderMistakes(); }
+}, true);
 $('#gm').onchange = e => { if (e.target.id === 'gmk' || e.target.id === 'gmp') { S[e.target.id] = e.target.value; save(); renderMistakes(); } };
 document.addEventListener('click', e => { if (e.target.closest('#gmback') && A.cur) show(); });
