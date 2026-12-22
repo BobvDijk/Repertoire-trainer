@@ -29,7 +29,8 @@ export const A = {
   delArm: null, // side whose "Remove repertoire" button waits for the confirming tap
   atT: null,
   touched: false, // you've tapped or typed since the app opened (or came back to the front)
-  rmArm: null,
+  rmArm: null, // Remove move / Remove line button waiting for the confirming tap: {b, k, what, t}
+  LASTRM: null, // the last removal, for Undo
   PEND: null,
   LASTADD: null,
   drag: null,

@@ -4,7 +4,7 @@ import { A } from './state.js';
 import { Chess } from '../../vendor/chess.mjs';
 import { addLines, buildLines, renumber, writePgn } from '../pgn.js';
 import { base, jumpTo, loadLine, mkOrder, setPlay, setPool } from './player.js';
-import { buildRepIndex, edgeKeys, followTranspositions, isWhitePly, lineThrough, moveLabel, plyNumber, posKey, posKeys, prepare, removeMoves } from '../position.js';
+import { applyRemovals, buildRepIndex, followTranspositions, hid, lineThrough, moveLabel, posKey, posKeys, prepare } from '../position.js';
 import { evaluate } from './eval.js';
 import { rvRender } from './games.js';
 
@@ -20,7 +20,7 @@ export const repFor = c => A.REPC[c] || (A.REPC[c] = buildRepIndex(A.lines, c));
 // Per-side import options; the stored PGN is re-parsed with them on every load.
 export const OPT = { w: { mainOnly: false }, b: { mainOnly: false }, ...load('rp-pgnopt', {}) };
 const SKIP = { w: 0, b: 0 };
-// Moves removed from the repertoire, per side: [{k: edge key, label: '3.Bc4'}]. The stored PGN is
+// Moves and lines removed from the repertoire, per side: [{k: edge key or line key, label: '3.Bc4'}]. The stored PGN is
 // not changed; removals are applied on every load, so they can be undone.
 export const RM = { w: [], b: [], ...load('rp-removed', {}) };
 const saveRM = () => { store('rp-removed', RM); A.syncDirty('state'); };
@@ -36,7 +36,7 @@ export function buildAll() {
     if (!TX[sd]) return;
     const r = buildLines(TX[sd], sd, A.chapters.length, OPT[sd]);
     if (ADD[sd].length) addLines(r, ADD[sd], sd, A.chapters.length);
-    if (RM[sd].length) r.lines = removeMoves(r.lines, new Set(RM[sd].map(x => x.k))).lines;
+    if (RM[sd].length) r.lines = applyRemovals(r.lines, RM[sd], ADD[sd]);
     followTranspositions(r.lines); // lines that stop where another move order goes on, go on too
     A.chapters.push(...r.chapters); A.lines.push(...r.lines); counts[x] = r.lines.length; SKIP[sd] = r.skipped;
   });
@@ -52,7 +52,11 @@ export function impStatus() {
     : '');
   const n = RM[$('#side').value].length;
   const na = ADD[$('#side').value].length;
-  $('#rmrestore').classList.toggle('hide', !n); $('#rmrestore').textContent = 'Restore ' + n + ' removed move' + (n > 1 ? 's' : '');
+  $('#rmrestore').classList.toggle('hide', !n);
+  {
+    const nl = RM[$('#side').value].filter(x => x.k.startsWith('line:')).length, nm = n - nl, c = (k, one) => k + ' ' + one + (k > 1 ? 's' : '');
+    $('#rmrestore').textContent = 'Restore ' + (nm ? c(nm, 'removed move') + (nl ? ' and ' + c(nl, 'line') : '') : c(nl, 'removed line'));
+  }
   const sd = $('#side').value, ls = A.lines.filter(l => l.side === sd);
   $('#pgnrow').classList.toggle('hide', !ls.length);
   if (A.delArm !== sd) { A.delArm = null; $('#repdel').textContent = '\ud83d\uddd1 Remove repertoire'; }
@@ -119,21 +123,23 @@ export function rebuildAt(key, msg) {
   if (l) jumpTo(l, posKeys(l).indexOf(key)); else setPool(A.baseCi);
   if (msg) $('#expath').innerHTML = msg;
 }
-// Remove the move on the board (and everything after it) from the repertoire. Two taps to confirm.
-$('#rmmv').onclick = () => {
-  if (!A.cur || A.mi < 1) return;
-  const k = edgeKeys(A.cur)[A.mi], sd = A.cur.side, b = $('#rmmv');
-  const label = plyNumber(A.cur, A.mi) + (isWhitePly(A.cur, A.mi) ? '.' : '\u2026') + A.cur.mv[A.mi].san;
-  if (A.rmArm !== k) {
-    const n = A.lines.filter(l => l.side === sd && edgeKeys(l).includes(k)).length;
-    A.rmArm = k; b.textContent = 'Remove ' + label + ' (' + n + ' line' + (n > 1 ? 's' : '') + ')? Tap again';
-    clearTimeout(b.t); b.t = setTimeout(() => { A.rmArm = null; b.textContent = '\ud83d\uddd1 Remove move'; }, 4000);
-    return;
-  }
-  A.rmArm = null; clearTimeout(b.t); b.textContent = '\ud83d\uddd1 Remove move';
+// Remove a move ({k: edge key, label}) or a line ({k: line key, label, L}) of side sd, then go to position `to`.
+export function removeFrom(sd, { k, label, L }, to, msg) {
+  // additions that are just the start of the line go with it (one added later keeps those moves, see dropLine)
+  const own = L ? L.tp ?? L.sans.length : 0; // not the moves that follow a transposition
+  const gone = L ? ADD[sd].filter(a => a.cn === L.cn && a.sans.length < own && a.sans.every((s, i) => s === L.sans[i])) : [];
+  if (gone.length) { ADD[sd] = ADD[sd].filter(a => !gone.includes(a)); saveADD(); }
+  A.LASTRM = { sd, k, label, gone, key: posKeys(A.cur)[A.mi] };
   RM[sd].push({ k, label }); saveRM();
-  rebuildAt(posKeys(A.cur)[A.mi - 1], 'Removed ' + label + ' from your ' + (sd === 'b' ? 'Black' : 'White') + ' repertoire. <button id="rmundo" style="padding:3px 12px;min-height:0;font-size:13px">Undo</button>');
-};
+  rebuildAt(to, msg);
+}
+export function undoRemove(done = () => '') {
+  if (!A.LASTRM) return;
+  const { sd, k, label, gone, key } = A.LASTRM; A.LASTRM = null;
+  RM[sd] = RM[sd].filter(x => x.k !== k); saveRM();
+  if (gone.length) { ADD[sd] = [...gone, ...ADD[sd]]; saveADD(); }
+  rebuildAt(key, done(label));
+}
 
 // Add the move just played on the board (PEND) to the line on the board, in its chapter.
 function addMove() {
@@ -157,9 +163,10 @@ export function addPaths(L, at, paths) {
   A.LASTADD = { sd, add: ADD[sd].slice(), rm: RM[sd].slice(), key: posKeys(L)[at] };
   for (const path of paths) {
     const c = new Chess(L.pos[0]);
-    path.slice(0, -1).forEach(s => c.move(s));
-    const k = posKey(c.fen()) + c.move(path[path.length - 1]).san;
-    RM[sd] = RM[sd].filter(x => x.k !== k); // removed before: not any more
+    // removed before (a move on the way, or this very line): not any more
+    const back = new Set(['line:' + hid(sd + L.cn + '|' + path.join(' '))]);
+    for (const s of path) back.add(posKey(c.fen()) + c.move(s).san);
+    RM[sd] = RM[sd].filter(x => !back.has(x.k));
     // an addition this one extends isn't needed any more
     ADD[sd] = ADD[sd].filter(a => !(a.cn === L.cn && a.sans.length < path.length && a.sans.every((x, i) => x === path[i])));
     ADD[sd].push({ cn: L.cn, sans: path });
@@ -181,11 +188,6 @@ export function undoAdd() {
   rebuildAt(key);
   note('The added move is gone again.');
 }
-$('#expath').onclick = e => {
-  if (!e.target.closest('#rmundo')) return;
-  const sd = A.cur ? A.cur.side : 'w', last = RM[sd].pop(); if (!last) return; saveRM();
-  rebuildAt(posKeys(A.cur)[A.mi], 'Restored ' + last.label + '.');
-};
 // Remove the selected side's repertoire from the app (two taps). Progress is kept, so
 // importing the same repertoire again brings it back.
 $('#repdel').onclick = () => {

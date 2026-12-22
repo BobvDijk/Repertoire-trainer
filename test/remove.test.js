@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildLines, renumber } from '../src/pgn.js';
-import { edgeKeys, posKeys, removeMoves, truncateLine, prepare } from '../src/position.js';
+import { addLines, buildLines, linesToTree, renumber, treeToMovetext } from '../src/pgn.js';
+import { applyRemovals, branchPly, edgeKeys, followTranspositions, lineKey, posKeys, removeMoves, truncateLine, prepare } from '../src/position.js';
 
 const REP = '1. e4 e5 2. Nf3 Nc6 (2... d6 3. d4) 3. Bb5 (3. Bc4 Bc5 4. c3) a6 *';
 const fresh = () => buildLines(REP, 'w');
@@ -69,4 +69,60 @@ test('renumber recounts lines per chapter', () => {
   renumber(kept, chapters);
   assert.deepEqual(kept.map(l => [l.g, l.k, l.of]), [[0, 1, 1], [1, 1, 1]]);
   assert.deepEqual(chapters.map(c => c.count), [1, 1]);
+});
+
+/* ---------- removing a whole line ---------- */
+const rmLine = l => ({ k: lineKey(l) });
+const named = (ls, text) => ls.find(l => l.sans.join(' ') === text);
+
+test('branchPly: the first move no other line has', () => {
+  const { lines } = fresh();
+  assert.deepEqual(lines.map(l => branchPly(lines, l)), [5, 5, 4]);
+  assert.equal(branchPly([lines[0]], lines[0]), 1, 'the only line branches off at its first move');
+});
+
+test('removing a line leaves the others untouched', () => {
+  const { lines } = fresh();
+  const r = applyRemovals(lines, [rmLine(lines[1])]);
+  assert.deepEqual(sans(r), ['e4 e5 Nf3 Nc6 Bb5 a6', 'e4 e5 Nf3 d6 d4']);
+  assert.equal(r[0], lines[0]); assert.equal(r[1], lines[2]);
+});
+
+test('removing the only line of a chapter leaves no stub, also when another chapter shares its start', () => {
+  const { lines } = buildLines('[Event "A"]\n\n1. e4 e5 2. Nf3 *\n\n[Event "B"]\n\n1. e4 e5 2. Nc3 *', 'w');
+  assert.deepEqual(sans(applyRemovals(lines, [rmLine(lines[1])])), ['e4 e5 Nf3']);
+});
+
+test('the same moves in another chapter stay when one of the two lines is removed', () => {
+  const { lines } = buildLines('[Event "A"]\n\n1. e4 e5 *\n\n[Event "B"]\n\n1. e4 e5 *', 'w');
+  assert.equal(branchPly(lines, lines[0]), 0);
+  assert.deepEqual(applyRemovals(lines, [rmLine(lines[0])]).map(l => l.cn), ['B']);
+});
+
+const TP = '1. d4 d5 (1... e6 2. Bf4 d5) 2. Bf4 e6 3. e3 {solid} c5 *';
+test('a line that transposed into the removed line keeps its continuation, also in the export', () => {
+  const { lines } = buildLines(TP, 'w');
+  const r = followTranspositions(applyRemovals(lines, [rmLine(named(lines, 'd4 d5 Bf4 e6 e3 c5'))]));
+  assert.deepEqual(sans(r), ['d4 e6 Bf4 d5 e3 c5']);
+  assert.equal(r[0].cm[5], 'solid');
+  assert.equal(treeToMovetext(linesToTree(r)), '1. d4 e6 2. Bf4 d5 3. e3 {solid} 3... c5 *');
+  // and removing that line too removes it all
+  assert.deepEqual(applyRemovals(buildLines(TP, 'w').lines, lines.map(rmLine)), []);
+});
+
+test('moves borrowed from where the removed line branches off go with it', () => {
+  const { lines } = buildLines('[Event "A"]\n\n1. d4 d5 *\n\n[Event "B"]\n\n1. d4 d5 2. c4 e6 *', 'w');
+  assert.deepEqual(sans(followTranspositions(applyRemovals(lines, [rmLine(lines[1])]))), ['d4 d5']);
+});
+
+test('moves and lines removed after each other, in either order', () => {
+  const { lines } = fresh(), c3 = { k: edge(lines, 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3') }, others = ['e4 e5 Nf3 Nc6 Bb5 a6', 'e4 e5 Nf3 d6 d4'];
+  const cut = applyRemovals(lines, [c3]);
+  assert.deepEqual(sans(applyRemovals(fresh().lines, [c3, rmLine(named(cut, 'e4 e5 Nf3 Nc6 Bc4 Bc5'))])), others);
+  assert.deepEqual(sans(applyRemovals(fresh().lines, [rmLine(lines[1]), c3])), others);
+});
+
+test('the start of a removed line can be added again', () => {
+  const adds = [{ cn: fresh().lines[0].cn, sans: 'e4 e5 Nf3 Nc6 Bc4'.split(' ') }], r = addLines(fresh(), adds, 'w');
+  assert.deepEqual(sans(applyRemovals(r.lines, [rmLine(fresh().lines[1])], adds)), ['e4 e5 Nf3 Nc6 Bb5 a6', 'e4 e5 Nf3 Nc6 Bc4', 'e4 e5 Nf3 d6 d4']);
 });
