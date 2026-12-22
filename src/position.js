@@ -223,6 +223,64 @@ export function removeMoves(lines, removed) {
   };
 }
 
+/** How a removed line is stored next to removed moves (edge keys never contain ':'). */
+export const lineKey = L => 'line:' + L.id;
+/** A line's own moves: without the ones that came from following a transposition. */
+const ownPlies = L => { prepare(L); return Math.min(L.tp ?? L.n, L.n); };
+
+/**
+ * Where a line branches off: the first of its own plies that no other line of that side has among its
+ * own moves, or 0 if every move is in other lines too.
+ */
+export function branchPly(lines, L) {
+  const others = new Set();
+  for (const l of lines) if (l.id !== L.id && l.side === L.side) for (let i = 1, e = edgeKeys(l), n = ownPlies(l); i <= n; i++) others.add(e[i]);
+  const ek = edgeKeys(L), n = ownPlies(L);
+  for (let i = 1; i <= n; i++) if (!others.has(ek[i])) return i;
+  return 0;
+}
+
+/**
+ * Drop one line (key: see lineKey) and leave the others as they are. A line that stopped where it
+ * transposed into the dropped one, past its branch, would lose its continuation: it gets those moves
+ * as its own. `adds`: move paths added in the app ({cn, sans}); the start of the dropped line stays
+ * when it was added again later.
+ */
+function dropLine(lines, key, adds) {
+  const L = lines.find(l => lineKey(l) === key);
+  if (!L) return lines;
+  const kept = lines.filter(l => lineKey(l) !== key);
+  const again = adds.filter(a => a.cn === L.cn && a.sans.length < L.sans.length && a.sans.every((s, i) => s === L.sans[i]))
+    .reduce((n, a) => Math.max(n, a.sans.length), 0);
+  if (again) return lines.flatMap(l => l === L ? [truncateLine(L, again)] : lineKey(l) === key ? [] : [l]);
+  const b = branchPly(kept, L), K = posKeys(L);
+  if (!b) return kept;
+  const goesOn = new Set(kept.flatMap(l => posKeys(l).slice(0, -1)));
+  for (let j = b; j < L.n; j++) {
+    if (goesOn.has(K[j])) continue;
+    const at = kept.findIndex(l => !l.bad && posKeys(l)[l.n] === K[j]);
+    if (at < 0) continue;
+    const { pos, mv, pk, ek, n, black, num, bad, badAt, ...m } = kept[at]; // the line keeps its id
+    kept[at] = { ...m, sans: [...m.sans, ...L.sans.slice(j)], cm: [...m.cm, ...L.cm.slice(j + 1)], ar: [...m.ar, ...L.ar.slice(j + 1)] };
+    break; // lines that get here later on follow this one
+  }
+  return kept;
+}
+
+/**
+ * Apply one side's removals ([{k: edge key or line key}]) in the order they were made: a line may have
+ * been cut short by a removed move before it was removed itself, or the other way round.
+ */
+export function applyRemovals(lines, removals, adds = []) {
+  let moves = new Set();
+  const cut = () => { lines = removeMoves(lines, moves).lines; moves = new Set(); };
+  for (const { k } of removals) {
+    if (k.startsWith('line:')) { cut(); lines = dropLine(lines, k, adds); } else moves.add(k);
+  }
+  cut();
+  return lines;
+}
+
 /**
  * Follow transpositions. Repertoire tools such as Chess Tempo end a PGN branch where it reaches a
  * position that another branch already covers (e.g. 1.d4 e6 2.Bf4 d5 stops because 1.d4 d5 2.Bf4 e6

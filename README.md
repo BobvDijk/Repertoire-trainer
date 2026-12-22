@@ -17,6 +17,11 @@ Data is stored on the device (localStorage). The app only goes online for the op
   board, both sides, then add them to your repertoire in one go (take back, cancel, undo). A move off
   your repertoire also offers "Add a line from here". **↗ Lichess** opens the position on the board in
   the Lichess analysis board, in every section.
+- **🗑 Remove move** (Repertoire, Train, and a game or puzzle position in Games and Train, when your
+  repertoire has the move): removes the last move on the board and everything after it, whatever move
+  order gets there. **🗑 Remove line** (Repertoire, Train) removes only the line you're on, from where it
+  branches off; other lines stay, also ones that transpose into it. Both ask for a second tap and have
+  Undo; "Restore removed moves" on the Repertoires screen brings everything back.
 - Repertoire tree view with transpositions.
 - Picks up where you left off: the chapter you were on, and in view modes the line and move (synced too,
   so another device opens there until you start doing something on it).
@@ -55,7 +60,7 @@ Data is stored on the device (localStorage). The app only goes online for the op
 - **Stockfish evaluation** (optional): at the end of each line, or for any position with ⚖ Evaluate.
   Stockfish 19 lite (WebAssembly, ~1.9 MB) runs on the device and is only downloaded on first use.
 - **Sync between devices** (optional, Firebase): sign in with email + password on each device to keep
-  repertoires, settings, removed moves, Lichess accounts and progress in step.
+  repertoires, settings, removed moves and lines, Lichess accounts and progress in step.
 
 See [ROADMAP.md](ROADMAP.md) for what's planned next.
 
@@ -85,6 +90,7 @@ src/ui/               UI modules (page wiring), one per feature:
   coach.js              Plan: time per weekday, the split, today's homework, streak, goals, report
   timing.js             how long items take you (for sizing homework)
   record.js             the position on the board anywhere: Lichess link, ✚ Add line
+  remove.js             🗑 Remove move and Remove line, in every section
 src/pgn.js            PGN parsing -> chapters and lines
 src/position.js       position keys, line preparation, repertoire index, game analysis, tree graph
 src/cards.js          cards: everything you train, one spaced-repetition schedule
@@ -123,7 +129,7 @@ npm run serve     # http://localhost:8000 (modules and the service worker need h
 ```
 
 Browser tests (Playwright, Chromium) live in `e2e/`: phone layout, dragging and tapping moves,
-⚓ explore, PGN quirks, removing moves and repertoires, PGN export, Lichess review and quiz (with a
+⚓ explore, PGN quirks, removing moves, lines and repertoires, PGN export, Lichess review and quiz (with a
 fake Lichess API), offline mode, and sync between two devices against the Firebase emulators.
 ```bash
 npm ci && npx playwright install chromium   # once
@@ -155,7 +161,7 @@ Sync is off until `src/firebase-config.js` has your Firebase project's settings.
 5. Optional hardening: in Google Cloud console → APIs & Services → Credentials, restrict the
    "Browser key" to the website `https://bobvdijk.github.io/*`.
 
-What syncs: White/Black PGN, settings, import options, removed moves, linked Lichess accounts
+What syncs: White/Black PGN, settings, import options, removed moves and lines, linked Lichess accounts
 (newest change wins), progress: seen lines, Smart review and where you left off (merged, so
 training on two devices adds up), and saved engine evaluations (merged; the deeper one wins). Downloaded Lichess games are not synced; each device fetches its own.
 On a device that already has data, signing in takes the account's repertoires and settings.

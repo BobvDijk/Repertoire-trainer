@@ -16,6 +16,7 @@ import { secRefresh } from './sections.js';
 import { previewStep } from './mistakes.js';
 import { noteHere, noteFollow } from './notes.js';
 import { endRecording } from './record.js';
+import { removeSync } from './remove.js';
 
 /* ---------- line selection ---------- */
 function startIdx(l) { const k = posKeys(l); for (let i = 1; i <= l.n; i++) if (!seenPos.has(k[i])) return i - 1; return -1; }
@@ -129,7 +130,7 @@ export function show(a) {
   if (on) { const box = $('#mv'); const t = on.offsetTop - box.offsetTop; if (t < box.scrollTop || t > box.scrollTop + box.clientHeight - 40) box.scrollTop = t - 60; }
   { const n = noteHere(); $('#cm').textContent = (A.mi === A.cur.tp + 1 ? '\u21aa Transposition: continues as in another line. ' : '') + (A.cur.cm[A.mi] || '') + (n ? (A.cur.cm[A.mi] ? ' · ' : '') + '\ud83d\udcdd ' + n.x : ''); }
   $('#lichess').href = lichessAnalysisUrl(A.cur.pos[A.mi], A.cur.side); // the position on the board
-  $('#rmmv').disabled = A.mi < 1; if (A.rmArm) { A.rmArm = null; $('#rmmv').textContent = '\ud83d\uddd1 Remove move'; }
+  removeSync();
   $('#big').textContent = A.mi > 0 ? plyNumber(A.cur, A.mi) + (isWhitePly(A.cur, A.mi) ? '. ' : '… ') + A.cur.mv[A.mi].san : 'Start';
   if (A.mi === A.cur.n && A.cur.n > 0 && !seen.has(A.cur.id)) { seen.add(A.cur.id); saveSeen(); }
   { const k = posKeys(A.cur)[A.mi]; if (!seenPos.has(k)) { seenPos.add(k); savePos(); } }

@@ -14,6 +14,7 @@ import { evalText } from './mistakes.js';
 import { Chess } from '../../vendor/chess.mjs';
 import { measure } from './timing.js';
 import { lichessLink, addLineButton } from './record.js';
+import { removeButton } from './remove.js';
 
 export const CHECK_MS = 1000; // Stockfish's thinking time for a move that isn't the known best one
 const SIGN = { blunder: '??', mistake: '?' };
@@ -43,7 +44,7 @@ function puzzleInner() {
     + '<button id="pzshow"' + (P.done ? ' class="hide"' : '') + '>Show solution</button>'
     + '<button id="pznext" class="p' + (P.done ? '' : ' hide') + '">Next puzzle</button>'
     + '<a id="pzgame" href="https://lichess.org/' + esc(P.p.g.id) + '/' + (P.p.g.c === 'w' ? 'white' : 'black') + '#' + P.p.m.ply + '" target="_blank" rel="noopener">Game on Lichess</a>'
-    + lichessLink() + addLineButton() + '<button id="pzstop">Stop</button></div>';
+    + lichessLink() + addLineButton() + removeButton() + '<button id="pzstop">Stop</button></div>';
   const s = puzzleCounts();
   if (!s.all) return '<div class="sub" style="margin-top:8px">Puzzles from your games: none yet. They come from your mistakes and blunders in analysed games (Games section).</div>';
   return '<div class="secr"><div><b>Puzzles from your games</b><div class="sub">' + (s.due + s.new) + ' due of ' + s.all + '</div></div>'
@@ -62,14 +63,23 @@ export function startPuzzles() {
   clearTimeout(PR.t); PR.wait = false; // practice pauses
   P = { queue: q, n: 0 }; nextPuzzle();
 }
-function nextPuzzle() {
-  if (!P.queue.length) { stopPuzzles(); return; }
-  P.p = P.queue.shift(); P.n++; P.miss = 0; P.done = false; P.busy = false; P.t0 = Date.now();
+function putPuzzle() {
   A.puzzle = P; A.preview = P; document.body.classList.add('puzzle');
   const { g, m } = P.p, sans = g.m.split(' ');
   let last = null; // the opponent's move before
   try { const b = new Chess(); for (let i = 0; i < m.ply; i++) last = b.move(sans[i]); } catch (e) { last = null; }
   A.flip = g.c === 'b'; drawBoard(m.fen, last); drawArrows('');
+}
+/** Put a puzzle back on the board (the repertoire was rebuilt meanwhile). */
+export function resumePuzzle(p) {
+  clearTimeout(PR.t); PR.wait = false;
+  P = p; putPuzzle(); render();
+}
+function nextPuzzle() {
+  if (!P.queue.length) { stopPuzzles(); return; }
+  P.p = P.queue.shift(); P.n++; P.miss = 0; P.done = false; P.busy = false; P.t0 = Date.now();
+  putPuzzle();
+  const { g, m } = P.p;
   render();
   msg('You’re ' + (g.c === 'w' ? 'White' : 'Black') + (g.op ? ' · ' + esc(g.op) : '') + ' · ' + dateText(g.t) + '.<br>In the game you played <b>' + moveNo(m.ply, m.san) + SIGN[m.kind] + '</b> here ('
     + evalText(m.before, g.c) + ' → ' + evalText(m.after, g.c) + '). Find a better move.');

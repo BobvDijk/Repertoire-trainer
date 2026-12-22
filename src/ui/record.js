@@ -81,8 +81,8 @@ function draw() {
     + '<div class="row"><button id="recsave" class="p" ' + small + (R.moves.length ? '' : ' disabled') + '>Add ' + (R.moves.length === 1 ? '1 move' : R.moves.length + ' moves') + '</button>'
     + '<button id="recback" ' + small + (R.moves.length ? '' : ' disabled') + '>Take back</button><button id="reccancel" ' + small + '>Cancel</button></div>');
 }
-function recCard(h) { const c = $('#rec'); c.innerHTML = h; c.classList.remove('hide'); }
-const hideCard = () => $('#rec').classList.add('hide');
+export function recCard(h) { const c = $('#rec'); c.innerHTML = h; c.classList.remove('hide'); }
+export const hideCard = () => $('#rec').classList.add('hide');
 /** A move on the board while recording. */
 export function recMove(cands) {
   clearSel();
