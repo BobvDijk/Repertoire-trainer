@@ -52,7 +52,8 @@ export function impStatus() {
     : '');
   const n = RM[$('#side').value].length;
   const na = ADD[$('#side').value].length;
-  $('#rmrestore').classList.toggle('hide', !n); {
+  $('#rmrestore').classList.toggle('hide', !n);
+  {
     const nl = RM[$('#side').value].filter(x => x.k.startsWith('line:')).length, nm = n - nl, c = (k, one) => k + ' ' + one + (k > 1 ? 's' : '');
     $('#rmrestore').textContent = 'Restore ' + (nm ? c(nm, 'removed move') + (nl ? ' and ' + c(nl, 'line') : '') : c(nl, 'removed line'));
   }
@@ -125,7 +126,8 @@ export function rebuildAt(key, msg) {
 // Remove a move ({k: edge key, label}) or a line ({k: line key, label, L}) of side sd, then go to position `to`.
 export function removeFrom(sd, { k, label, L }, to, msg) {
   // additions that are just the start of the line go with it (one added later keeps those moves, see dropLine)
-  const gone = L ? ADD[sd].filter(a => a.cn === L.cn && a.sans.length < L.sans.length && a.sans.every((s, i) => s === L.sans[i])) : [];
+  const own = L ? L.tp ?? L.sans.length : 0; // not the moves that follow a transposition
+  const gone = L ? ADD[sd].filter(a => a.cn === L.cn && a.sans.length < own && a.sans.every((s, i) => s === L.sans[i])) : [];
   if (gone.length) { ADD[sd] = ADD[sd].filter(a => !gone.includes(a)); saveADD(); }
   A.LASTRM = { sd, k, label, gone, key: posKeys(A.cur)[A.mi] };
   RM[sd].push({ k, label }); saveRM();

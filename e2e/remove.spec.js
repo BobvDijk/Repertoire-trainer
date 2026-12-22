@@ -37,6 +37,20 @@ test('a removed move can be added again as part of a longer line', async ({ page
   await expect(page.locator('#mv')).toContainText('2.Nf3d6');
 });
 
+test('an added line that transposes: remove it, and Restore brings it back', async ({ page }) => {
+  await loadPgn(page, '[Event "D"]\n\n1. d4 d5 2. Bf4 e6 3. e3 *');
+  await page.click('#mv span[data-i="1"]');
+  await page.locator('#ex .recgo').click();
+  await tapMove(page, 'e7', 'e6'); await tapMove(page, 'c1', 'f4'); await tapMove(page, 'd7', 'd5');
+  await page.click('#recsave');
+  await expect(lines(page)).toHaveText('All chapters (2 lines)');
+  await expect(page.locator('#mv')).toContainText('e3');                        // goes on as in the other line
+  await tapTwice(page.locator('#rmln'));
+  await expect(lines(page)).toHaveText('All chapters (1 line)');
+  await page.click('#load2'); await page.click('#rmrestore');
+  await expect(page.locator('#impst')).toContainText('White: 2 lines');
+});
+
 test('Train: remove the move on the board, and the line you practise', async ({ page }) => {
   await loadPgn(page, '[Event "P"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 *\n\n[Event "Q"]\n\n1. d4 d5 *');
   await page.click('#sect');
