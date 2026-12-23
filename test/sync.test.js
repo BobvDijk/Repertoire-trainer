@@ -8,6 +8,13 @@ test('mergeProgress unions seen sets and keeps the latest review per move', () =
   assert.deepEqual(mergeProgress(a, b), { seen: ['l1', 'l2', 'l3'], pos: ['p1', 'p2'], edges: { e1: [1, 200], e2: [1, 50], e3: [1, 10] }, resetAt: 0, evals: {} });
 });
 
+test('mergeProgress: a missing reset date counts as never reset, so nothing is lost', () => {
+  const here = { seen: ['l1'], pos: ['p1'], edges: { e1: [3, 100] }, resetAt: undefined };
+  assert.deepEqual(mergeProgress(here, null), { seen: ['l1'], pos: ['p1'], edges: { e1: [3, 100] }, resetAt: 0, evals: {} });
+  assert.deepEqual(mergeProgress(here, { seen: ['l2'], resetAt: 0 }).seen, ['l1', 'l2']);
+  assert.deepEqual(mergeProgress({ seen: ['l2'], resetAt: 0 }, here).seen, ['l1', 'l2']);
+});
+
 test('mergeProgress: a more recent reset wins outright', () => {
   const old = { seen: ['l1'], pos: ['p1'], edges: { e1: [3, 100] }, resetAt: 0 };
   const reset = { seen: ['l9'], pos: [], edges: {}, resetAt: 500 };

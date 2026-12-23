@@ -27,6 +27,7 @@ const json = v => JSON.stringify(v);
 export function mergeProgress(a, b) {
   const A = { seen: [], pos: [], edges: {}, resetAt: 0, ...(a || {}) };
   const B = { seen: [], pos: [], edges: {}, resetAt: 0, ...(b || {}) };
+  A.resetAt ||= 0; B.resetAt ||= 0; // missing = never reset (undefined would make the other side win outright)
   const evals = mergeEvals(A.evals, B.evals); // saved engine evaluations aren't progress: never reset
   // where you were last ({c, id, mi, t}): the most recent one, whatever the resets
   const at = !A.at ? B.at : !B.at ? A.at : B.at.t > A.at.t ? B.at : A.at, AT = at ? { at } : {};
