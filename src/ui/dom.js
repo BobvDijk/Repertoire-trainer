@@ -15,7 +15,8 @@ export const seen = new Set(load('rp-seen', []));
 export const saveSeen = () => { store('rp-seen', [...seen]); A.syncDirty('progress'); };
 export const seenPos = new Set(load('rp-pos', []));
 export const savePos = () => { store('rp-pos', [...seenPos]); A.syncDirty('progress'); };
-A.cards = load('rp-edges', {}); // the name from before cards had kinds A.resetAt = load('rp-reset-at', 0);
+A.cards = load('rp-edges', {}); // the name from before cards had kinds
+A.resetAt = load('rp-reset-at', 0);
 export const saveCards = () => { store('rp-edges', A.cards); A.syncDirty('progress'); };
 addEventListener('pagehide', saveCards);
 

@@ -161,3 +161,18 @@ test('notes and plans sync', async ({ browser }) => {
   await expect(B.page.locator('#cm')).toContainText('📝 Develop fast, castle short.');
   expect(A.errors).toEqual([]); expect(B.errors).toEqual([]);
 });
+
+test('progress from before you signed up is kept', async ({ browser }) => {
+  const { context, page, errors } = await device(browser);
+  await page.click('#sample');
+  for (let i = 0; i < 12; i++) await page.click('#sf');
+  const count = () => page.evaluate(() => JSON.parse(localStorage.getItem('rp-pos') || '[]').length);
+  const before = await count();
+  expect(before).toBeGreaterThan(5);
+  await page.click('#load2');
+  await page.fill('#syemail', 'keep' + Date.now() + '@example.com'); await page.fill('#sypw', 'secret123'); await page.click('#syup');
+  await expect(status(page)).toContainText(/Synced \d/);
+  expect(await count()).toBeGreaterThanOrEqual(before);
+  expect(errors).toEqual([]);
+  await context.close();
+});

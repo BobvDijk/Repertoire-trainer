@@ -64,3 +64,12 @@ test('a move you got wrong in a Lichess game is due in practice and listed as we
   await tapMove(page, 'f1', 'c4');
   await expect(page.locator('#prm')).toContainText('Line complete');
 });
+
+test('the date of the last reset is loaded when the app starts', async ({ page }) => {
+  await loadPgn(page, '[Event "P"]\n\n1. e4 e5 *');
+  const resetAt = () => page.evaluate(() => import('/src/ui/state.js').then(m => m.A.resetAt));
+  expect(await resetAt()).toBe(0);
+  await page.evaluate(() => localStorage.setItem('rp-reset-at', '1234'));
+  await page.reload();
+  expect(await resetAt()).toBe(1234);
+});
