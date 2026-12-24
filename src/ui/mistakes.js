@@ -9,7 +9,7 @@ import { gameMistakes, mistakeSummary, lossBreakdown, mateOf, isMate, toWhite, g
 import { analyse, gameOverText } from '../engine.js';
 import { parseLichessGames, gameKey } from '../review.js';
 import { Chess } from '../../vendor/chess.mjs';
-import { lichessLink, addLineButton } from './record.js';
+import { lichessLink, addLineButton, removeButton } from './record.js';
 
 const SIGN = { blunder: '??', mistake: '?', inaccuracy: '?!' };
 const TAG = { time: '⏱ short on time', win: 'let a win go', mate: 'missed a mate' };
@@ -135,11 +135,13 @@ function gameAt(g, k) {
     h = k ? '<b>' + moveNo(k - 1, PV.sans[k - 1]) + '</b>' + (ev !== null && ev !== undefined ? ' · ' + evalText(ev, g.c) + ' for you' : '') : 'Start of the game';
   }
   note(h + ' <span class="sub">(◀ ▶ to step)</span> <a href="https://lichess.org/' + esc(g.id) + '/' + (g.c === 'w' ? 'white' : 'black') + '#' + k + '" target="_blank" rel="noopener">Open on Lichess</a>'
-    + ' ' + lichessLink('↗ Analysis board') + ' ' + addLineButton()
+    + ' ' + lichessLink('↗ Analysis board') + ' ' + addLineButton() + (k ? ' ' + removeButton() : '')
     + ' <button id="gmback" ' + small + '>Back to your line</button>');
 }
 /** The game position on the board (Games), or null. */
-export const gameView = () => PV && A.preview === PV ? { g: PV.g, k: PV.k, fen: PV.ps[PV.k] } : null;
+export const gameView = () => PV && A.preview === PV ? { g: PV.g, k: PV.k, fen: PV.ps[PV.k], prev: PV.k ? PV.ps[PV.k - 1] : null, san: PV.k ? PV.sans[PV.k - 1] : null } : null;
+/** Show game `g` at ply `k` on the board again (e.g. after the repertoire changed). */
+export const showGame = (g, k) => gameAt(g, k);
 /** ◀ ▶ while a game is on the board. Returns false when no game is shown. */
 export function previewStep(d) { if (!PV || A.preview !== PV) return false; gameAt(PV.g, PV.k + d); return true; }
 

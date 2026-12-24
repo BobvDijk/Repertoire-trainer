@@ -39,6 +39,7 @@ export function prStep() {
   $('#prshow').classList.add('hide'); $('#prall').classList.toggle('hide', !A.anchor);
   const i = A.mi + 1;
   if (i > A.cur.n) {
+    $('#prx').classList.add('hide');
     prMsg('✓ Line complete' + (A.cur.bad ? ' (the PGN line stops here)' : '') + '. Next line…');
     PR.t = setTimeout(() => { if (!nextLine(true)) prMsg('✓ Nothing due right now. Come back later, or pick another chapter.'); }, Math.max(1200, S.pau * 1000));
     return;

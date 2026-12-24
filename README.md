@@ -17,6 +17,8 @@ Data is stored on the device (localStorage). The app only goes online for the op
   board, both sides, then add them to your repertoire in one go (take back, cancel, undo). A move off
   your repertoire also offers "Add a line from here". **↗ Lichess** opens the position on the board in
   the Lichess analysis board, in every section.
+- **🗑 Remove move** (Repertoire, Train, and a game position in Games): two taps take the last move on
+  the board, and everything after it, out of your repertoire. Undo, or "Restore removed moves" on import.
 - Repertoire tree view with transpositions.
 - Picks up where you left off: the chapter you were on, and in view modes the line and move (synced too,
   so another device opens there until you start doing something on it).
@@ -84,7 +86,7 @@ src/ui/               UI modules (page wiring), one per feature:
   drills.js             Train: endgame drills against the tablebase
   coach.js              Plan: time per weekday, the split, today's homework, streak, goals, report
   timing.js             how long items take you (for sizing homework)
-  record.js             the position on the board anywhere: Lichess link, ✚ Add line
+  record.js             the position on the board anywhere: Lichess link, ✚ Add line, 🗑 Remove move
 src/pgn.js            PGN parsing -> chapters and lines
 src/position.js       position keys, line preparation, repertoire index, game analysis, tree graph
 src/cards.js          cards: everything you train, one spaced-repetition schedule

@@ -125,15 +125,29 @@ $('#rmmv').onclick = () => {
   const k = edgeKeys(A.cur)[A.mi], sd = A.cur.side, b = $('#rmmv');
   const label = plyNumber(A.cur, A.mi) + (isWhitePly(A.cur, A.mi) ? '.' : '\u2026') + A.cur.mv[A.mi].san;
   if (A.rmArm !== k) {
-    const n = A.lines.filter(l => l.side === sd && edgeKeys(l).includes(k)).length;
+    const n = linesWith(sd, k);
     A.rmArm = k; b.textContent = 'Remove ' + label + ' (' + n + ' line' + (n > 1 ? 's' : '') + ')? Tap again';
     clearTimeout(b.t); b.t = setTimeout(() => { A.rmArm = null; b.textContent = '\ud83d\uddd1 Remove move'; }, 4000);
     return;
   }
   A.rmArm = null; clearTimeout(b.t); b.textContent = '\ud83d\uddd1 Remove move';
-  RM[sd].push({ k, label }); saveRM();
-  rebuildAt(posKeys(A.cur)[A.mi - 1], 'Removed ' + label + ' from your ' + (sd === 'b' ? 'Black' : 'White') + ' repertoire. <button id="rmundo" style="padding:3px 12px;min-height:0;font-size:13px">Undo</button>');
+  $('#expath').innerHTML = removeEdge(sd, k, label, posKeys(A.cur)[A.mi - 1]) + ' <button id="rmundo" style="padding:3px 12px;min-height:0;font-size:13px">Undo</button>';
 };
+/** How many of your lines on side `sd` have the move with edge key `k`. */
+export const linesWith = (sd, k) => A.lines.filter(l => l.side === sd && edgeKeys(l).includes(k)).length;
+/** Remove a move (edge key k, and everything after it) from your `sd` repertoire; the board goes to position `back`. */
+export function removeEdge(sd, k, label, back) {
+  RM[sd].push({ k, label }); saveRM();
+  rebuildAt(back);
+  return 'Removed ' + label + ' from your ' + (sd === 'b' ? 'Black' : 'White') + ' repertoire.';
+}
+/** Undo removeEdge: the move comes back; the board goes to position `back`. */
+export function unremoveEdge(sd, k, back) {
+  const i = RM[sd].findIndex(x => x.k === k); if (i < 0) return null;
+  const [x] = RM[sd].splice(i, 1); saveRM();
+  rebuildAt(back);
+  return x.label;
+}
 
 // Add the move just played on the board (PEND) to the line on the board, in its chapter.
 function addMove() {

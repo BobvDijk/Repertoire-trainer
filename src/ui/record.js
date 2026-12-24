@@ -1,16 +1,17 @@
 // What's on the board, wherever you are (a repertoire line, a game in Games, a puzzle, a drill, a
 // position played out): open it on the Lichess analysis board, or record a line from it (✚ Add line:
-// play as many moves as you like, both sides, then add them to your repertoire in one go).
+// play as many moves as you like, both sides, then add them to your repertoire in one go), or remove
+// the last move on the board from your repertoire (🗑 Remove move).
 import { $, esc, note } from './dom.js';
 import { A } from './state.js';
 import { drawBoard, drawArrows, show } from './player.js';
 import { clearSel } from './board.js';
 import { PR, prStep, practicing } from './practice.js';
-import { gameView } from './mistakes.js';
+import { gameView, showGame } from './mistakes.js';
 import { playFen } from './playout.js';
-import { addPaths, rebuildAt, undoAdd } from './repertoire.js';
+import { addPaths, rebuildAt, undoAdd, linesWith, removeEdge, unremoveEdge } from './repertoire.js';
 import { lichessAnalysisUrl } from '../review.js';
-import { posKey } from '../position.js';
+import { edgeKeys, isWhitePly, plyNumber, posKey, posKeys } from '../position.js';
 import { Chess } from '../../vendor/chess.mjs';
 
 const START = new Chess().fen().split(' ')[0];
@@ -113,4 +114,49 @@ document.addEventListener('click', e => {
   else if (e.target.closest('#reccancel')) cancel();
   else if (e.target.closest('#recundo')) { undoAdd(); hideCard(); }
   else if (e.target.closest('#recx')) hideCard();
+});
+
+/* ---------- removing the last move on the board ---------- */
+export const removeButton = (label = '🗑 Remove move') => '<button class="rmgo" ' + small + ' title="Remove the last move on the board (and everything after it) from your repertoire">' + label + '</button>';
+const RM_LABEL = '🗑 Remove move';
+/** The move that led to the position on the board: {sd, k: edge key, label, back: the position before it, game?}. */
+export function rmTarget() {
+  if (A.rec || A.puzzle || A.drill || A.planCard || A.play) return null;
+  const gv = gameView();
+  if (gv) {
+    if (!gv.k) return null;
+    let san = gv.san; try { san = new Chess(gv.prev).move(gv.san).san; } catch (e) { /* as in the game */ }
+    const ply = gv.k - 1;
+    return { sd: gv.g.c, k: posKey(gv.prev) + san, label: Math.floor(ply / 2) + 1 + (ply % 2 ? '…' : '.') + san, back: posKey(gv.prev), game: gv };
+  }
+  if (!A.cur || A.mi < 1) return null;
+  const L = A.cur;
+  return { sd: L.side || 'w', k: edgeKeys(L)[A.mi], label: plyNumber(L, A.mi) + (isWhitePly(L, A.mi) ? '.' : '…') + L.mv[A.mi].san, back: posKeys(L)[A.mi - 1] };
+}
+let rmArm = null;
+function say(btn, text) { btn.textContent = text; clearTimeout(btn.t); btn.t = setTimeout(() => { rmArm = null; btn.textContent = RM_LABEL; }, 4000); }
+function afterChange(t, msg) {
+  if (t.game) { showGame(t.game.g, t.game.k); $('#note').insertAdjacentHTML('afterbegin', '<div class="rmmsg">' + msg + '</div>'); }
+  else if (practicing()) { const x = $('#prx'); x.innerHTML = msg; x.classList.remove('hide'); prStep(); }
+  else note(msg);
+}
+function removeNow(btn) {
+  const t = rmTarget();
+  if (!t) { say(btn, 'Nothing to remove here'); return; }
+  const n = linesWith(t.sd, t.k);
+  if (!n) { say(btn, t.label + ' isn’t in your repertoire'); return; }
+  if (rmArm !== t.k) { rmArm = t.k; say(btn, 'Remove ' + t.label + ' (' + n + ' line' + (n > 1 ? 's' : '') + ')? Tap again'); return; }
+  rmArm = null; clearTimeout(btn.t);
+  const msg = removeEdge(t.sd, t.k, t.label, t.back);
+  A.RMLAST = t;
+  afterChange(t, esc(msg) + ' <button class="rmundo" ' + small + '>Undo</button>');
+}
+function undoRemove() {
+  const t = A.RMLAST; if (!t) return; A.RMLAST = null;
+  const label = unremoveEdge(t.sd, t.k, t.back);
+  if (label) afterChange(t, 'Restored ' + esc(label) + '.');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.rmgo'); if (b) { removeNow(b); return; }
+  if (e.target.closest('.rmundo')) undoRemove();
 });
